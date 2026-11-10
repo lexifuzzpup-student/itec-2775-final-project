@@ -1,0 +1,45 @@
+services:
+  backend:
+    build:
+      dockerfile: Dockerfile.dev
+    ports:
+      - 3000:3000
+    security_opt:
+      - apparmor:unconfined
+    networks:
+      - database
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_HOST: "database"
+      POSTGRES_DB: "${POSTGRES_DB}"
+    volumes:
+      - ./src:/usr/src/app/src
+    depends_on:
+      database:
+        condition: service_healthy
+        restart: true
+
+  database:
+    image: postgres:18
+    user: "1000:1000"
+    ports:
+      - 5432:5432
+    security_opt:
+      - apparmor:unconfined
+    networks:
+      - database
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_DB: "${POSTGRES_DB}"
+    volumes:
+      - ./run/dev/db:/var/lib/postgresql
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER}" ]
+      interval: 3s
+      timeout: 5s
+      retries: 5
+
+networks:
+  database: {}
