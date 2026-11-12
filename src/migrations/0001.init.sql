@@ -1,13 +1,17 @@
-CREATE TABLE logins (
-    login_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    password VARCHAR(256)
-);
-
 CREATE TABLE users (
     user_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     username VARCHAR(50) NOT NULL,
+
+    UNIQUE(username)
+);
+
+CREATE TABLE logins (
+    login_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id INT REFERENCES users(user_id) NOT NULL,
     email VARCHAR(100),
-    login_id INT REFERENCES logins(login_id) NOT NULL
+    password VARCHAR(256),
+
+    UNIQUE(email)
 );
 
 CREATE TABLE sessions (
@@ -39,7 +43,9 @@ CREATE TABLE files (
 CREATE TABLE space_members (
     space_id INT REFERENCES spaces(space_id),
     user_id INT REFERENCES users(user_id),
-    is_admin BOOLEAN DEFAULT FALSE
+    is_admin BOOLEAN DEFAULT FALSE,
+
+    PRIMARY KEY (space_id, user_id)
 );
 
 CREATE TABLE invite_codes (
