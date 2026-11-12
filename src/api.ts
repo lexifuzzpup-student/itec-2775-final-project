@@ -3,7 +3,7 @@ import z from "zod";
 import { ApiError } from "./errors";
 import { sql } from "./database";
 import { password, SHA512 } from "bun";
-import type { ApiSchema, DatabaseSchema } from "./schema";
+import { DatabaseSchema, type ApiSchema } from "./schema";
 
 async function createSession(userId: number, minutesUntilExpiration: number) {
     const expiration = new Date();
@@ -25,6 +25,34 @@ export default new Elysia({ name: "api" })
     .onError(({ code, error }) => {
         if(code == "VALIDATION") {
             return Response.json({ type: ApiError.VALIDATION, error: error.messageValue }, { status: 422 })
+        }
+    })
+    .macro("authenticated", {
+        async resolve({ headers, status }) {
+            const token = headers["Authorization"];
+
+            if(!token) return status(401, { type: ApiError.UNAUTHORIZED });
+
+            const [ session ] = await sql<DatabaseSchema.Session[]>`
+                SELECT *
+                FROM sessions
+                WHERE session_token = ${SHA512.hash(token, "base64")}`;
+
+            if(!session) {
+                return status(401, { type: ApiError.INVALID_SESSION });
+            }
+
+            if(session.expiration_timestamp.getTime() < Date.now()) {
+                await sql`DELETE FROM sessions WHERE session_token = ${session.token}`;
+                return status(401, { type: ApiError.INVALID_SESSION });
+            }
+
+            const [ userRecord ] = await sql<[ DatabaseSchema.User ]>`
+                SELECT *
+                FROM users
+                WHERE user_id = ${session.user_id}`;
+
+            return { user: userRecord };
         }
     })
     .post("/register", async ({ body }) => {
