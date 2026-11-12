@@ -3,9 +3,11 @@ import { API } from "./api";
 import { FormField, useFormData } from "./component/forms"
 import { ApiSchema } from "@/schema";
 import { useNavigate } from "react-router-dom";
+import { useLocalStorageJson } from "./hook/localStorage";
 
 export function Register() {
     const navigate = useNavigate();
+    const [ _, setSession ] = useLocalStorageJson("session", ApiSchema.UnencryptedSession);
 
     const form = useFormData({
         username: "",
@@ -42,7 +44,7 @@ export function Register() {
                 } else {
                     const session = ApiSchema.UnencryptedSession.parse(response.content);
                     
-                    localStorage.setItem("session", JSON.stringify(session));
+                    setSession(session);
                     navigate("/");
                 }
             }}
