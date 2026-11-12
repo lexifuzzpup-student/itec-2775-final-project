@@ -21,7 +21,7 @@ export function Register() {
                 form.clearErrors();
                 const data = form.toJson();
 
-                const response = await API.post("/api/register", data);
+                const response = await API.post("/api/register", { data });
 
 
                 if(response.error) {

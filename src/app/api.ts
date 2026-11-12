@@ -7,14 +7,28 @@ export namespace API {
         JSON, SEARCH
     }
 
-    async function apiFetch(url: URL, data: any, method: string, encodingMethod: ApiEncodingMethod): Promise<ApiResponse> {
-        const headers: HeadersInit = {};
-        const request: RequestInit = { method, headers };
+    export interface FetchOptions {
+        data?: object;
+        method: string;
+        encodingMethod: ApiEncodingMethod;
+        authorization?: string;
+        signal?: AbortSignal;
+    }
 
-        if(encodingMethod === ApiEncodingMethod.JSON) {
+    async function apiFetch(url: URL, options: FetchOptions): Promise<ApiResponse> {
+        const headers: HeadersInit = {};
+        const request: RequestInit = { method: options.method, headers };
+
+        const data = options.data ?? {};
+
+        if(options.authorization != null) {
+            headers["Authorization"] = options.authorization;
+        }
+
+        if(options.encodingMethod === ApiEncodingMethod.JSON) {
             request.body = JSON.stringify(data);
             headers["Content-Type"] = "application/json";
-        } else if(encodingMethod === ApiEncodingMethod.SEARCH) {
+        } else if(options.encodingMethod === ApiEncodingMethod.SEARCH) {
             for(const [ key, value ] of Object.entries(data)) {
                 if(value === undefined) continue;
 
@@ -51,16 +65,50 @@ export namespace API {
         }
     }
 
-    export async function get(url: string, data: Record<string, string>) {
-        return await apiFetch(new URL(url, document.location.origin), data, "GET", ApiEncodingMethod.SEARCH);
+    export interface WrappedFetchOptions {
+        data?: object;
+        authorization?: string;
+        signal?: AbortSignal;
     }
-    export async function post(url: string | URL, data: Record<string, string>) {
-        return await apiFetch(new URL(url, document.location.origin), data, "POST", ApiEncodingMethod.JSON);
+
+    export async function get(url: string, options: WrappedFetchOptions = {}) {
+        return await apiFetch(
+            new URL(url, document.location.origin),
+            {
+                ...options,
+                method: "GET",
+                encodingMethod: ApiEncodingMethod.SEARCH
+            }
+        );
     }
-    export async function put(url: string | URL, data: Record<string, string>) {
-        return await apiFetch(new URL(url, document.location.origin), data, "PUT", ApiEncodingMethod.JSON);
+    export async function post(url: string | URL, options: WrappedFetchOptions = {}) {
+        return await apiFetch(
+            new URL(url, document.location.origin),
+            {
+                ...options,
+                method: "POST",
+                encodingMethod: ApiEncodingMethod.JSON
+            }
+        );
     }
-    export async function del(url: string, data: Record<string, string>) {
-        return await apiFetch(new URL(url, document.location.origin), data, "DELETE", ApiEncodingMethod.JSON);
+    export async function put(url: string | URL, options: WrappedFetchOptions = {}) {
+        return await apiFetch(
+            new URL(url, document.location.origin),
+            {
+                ...options,
+                method: "PUT",
+                encodingMethod: ApiEncodingMethod.JSON
+            }
+        );
+    }
+    export async function del(url: string, options: WrappedFetchOptions = {}) {
+        return await apiFetch(
+            new URL(url, document.location.origin),
+            {
+                ...options,
+                method: "DELETE",
+                encodingMethod: ApiEncodingMethod.JSON
+            }
+        );
     }
 }

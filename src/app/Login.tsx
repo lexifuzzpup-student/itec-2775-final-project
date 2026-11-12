@@ -19,7 +19,7 @@ export function Login() {
                 form.clearErrors();
                 const data = form.toJson();
 
-                const response = await API.post("/api/login", data);
+                const response = await API.post("/api/login", { data });
 
 
                 if(response.error) {
