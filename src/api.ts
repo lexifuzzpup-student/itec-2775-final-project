@@ -32,3 +32,38 @@ export default new Elysia({ name: "api" })
             passwordConfirm: z.string().trim().min(4, "Must be at least 4 characters"),
         })
     })
+    .post("/login", async ({ body }) => {
+        let [ loginRecord ] = await sql<DatabaseSchema.Login[]>`
+            SELECT *
+            FROM logins
+            WHERE email = ${body.username}`;
+        
+        if(!loginRecord) {
+            [ loginRecord ] = await sql<DatabaseSchema.Login[]>`
+                SELECT l.*
+                FROM users u
+                JOIN logins l ON l.user_id = u.user_id
+                WHERE u.username = ${body.username}`;
+        }
+
+        if(!loginRecord) {
+            return Response.json({ type: ApiError.USER_NOT_FOUND }, { status: 404 });
+        }
+
+        if(loginRecord.password == null) {
+            return Response.json({ type: ApiError.NO_PASSWORD_SET }, { status: 409 });
+        }
+        
+        const success = await password.verify(body.password, loginRecord.password);
+
+        if(!success) {
+            return Response.json({ type: ApiError.INCORRECT_PASSWORD }, { status: 403 });
+        }
+        
+        return Response.json(loginRecord);
+    }, {
+        body: z.object({
+            username: z.string().trim(),
+            password: z.string().trim()
+        })
+    })
