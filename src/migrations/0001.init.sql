@@ -1,0 +1,48 @@
+CREATE TABLE logins (
+    login_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    password VARCHAR(256)
+);
+
+CREATE TABLE users (
+    user_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    username VARCHAR(50) NOT NULL,
+    email VARCHAR(100),
+    login_id INT REFERENCES logins(login_id) NOT NULL
+);
+
+CREATE TABLE sessions (
+    session_token VARCHAR(256) PRIMARY KEY,
+    user_id INT REFERENCES users(user_id) NOT NULL,
+    expiration_timestamp TIMESTAMP NOT NULL
+);
+
+CREATE TABLE spaces (
+    space_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE messages (
+    message_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    space_id INT REFERENCES spaces(space_id) NOT NULL,
+    author_id INT REFERENCES users(user_id) NOT NULL,
+    content VARCHAR(4000),
+    creation_timestamp TIMESTAMP
+);
+
+CREATE TABLE files (
+    file_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    message_id INT REFERENCES messages(message_id),
+    uploader_id INT REFERENCES users(user_id),
+    file_url VARCHAR(2048) NOT NULL
+);
+
+CREATE TABLE space_members (
+    space_id INT REFERENCES spaces(space_id),
+    user_id INT REFERENCES users(user_id),
+    is_admin BOOLEAN DEFAULT FALSE
+);
+
+CREATE TABLE invite_codes (
+    invite_code VARCHAR(8) PRIMARY KEY,
+    space_id INT REFERENCES spaces(space_id) NOT NULL
+);
