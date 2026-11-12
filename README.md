@@ -22,8 +22,8 @@ This project requires Docker. If you do not have it installed already, install i
 
 ### Set up the repository locally:
 ```bash
-git clone https://github.com/lexifuzzpup-student/boxel-mod-manager
-cd boxel-mod-manager
+git clone https://github.com/lexifuzzpup-student/itec-2775-final-project
+cd itec-2775-final-project
 bun install
 ```
 

@@ -6,7 +6,7 @@ export function App() {
         <nav>
             <Link to="/">Home</Link>
         </nav>
-        <h1 style={{ width: "100%", textAlign: "center" }}>Boxel Mod Manager</h1>
+        <h1 style={{ width: "100%", textAlign: "center" }}>Chatting Platform</h1>
         <Routes>
             <Route path="/" element={<Home />} />
         </Routes>
