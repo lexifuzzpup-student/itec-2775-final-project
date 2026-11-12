@@ -46,3 +46,11 @@ export namespace DatabaseSchema {
         creation_timestamp: z.date()
     });
 }
+
+export namespace ApiSchema {
+    export type UnencryptedSession = z.infer<typeof UnencryptedSession>;
+    export const UnencryptedSession = z.object({
+        token: z.string(),
+        expiration: z.coerce.date()
+    })
+}

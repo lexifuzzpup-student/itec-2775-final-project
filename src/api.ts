@@ -2,8 +2,24 @@ import Elysia from "elysia";
 import z from "zod";
 import { ApiError } from "./errors";
 import { sql } from "./database";
-import { password } from "bun";
-import type { DatabaseSchema } from "./schema";
+import { password, SHA512 } from "bun";
+import type { ApiSchema, DatabaseSchema } from "./schema";
+
+async function createSession(userId: number, minutesUntilExpiration: number) {
+    const expiration = new Date();
+    expiration.setMinutes(expiration.getMinutes() + minutesUntilExpiration);
+
+    const tokenBytes = new Uint8Array(512);
+    crypto.getRandomValues(tokenBytes);
+    const token = tokenBytes.toBase64();
+
+    await sql<[ DatabaseSchema.Session ]>`
+        INSERT INTO sessions ( session_token, user_id, expiration_timestamp )
+        VALUES ( ${SHA512.hash(token, "base64")}, ${userId}, ${expiration} )
+        RETURNING *`;
+
+    return { token, expiration } as ApiSchema.UnencryptedSession;
+}
 
 export default new Elysia({ name: "api" })
     .onError(({ code, error }) => {
@@ -23,7 +39,8 @@ export default new Elysia({ name: "api" })
             INSERT INTO logins ( user_id, email, password )
             VALUES ( ${userRecord.user_id}, ${body.email ?? null}, ${hashedPassword} )`;
 
-        return Response.json(userRecord);
+        const session = await createSession(userRecord.user_id, 60 * 24);
+        return Response.json(session);
     }, {
         body: z.object({
             username: z.string().trim().min(4, "Must be at least 4 characters").max(50, "Cannot be over 50 characters"),
@@ -55,12 +72,12 @@ export default new Elysia({ name: "api" })
         }
         
         const success = await password.verify(body.password, loginRecord.password);
-
         if(!success) {
             return Response.json({ type: ApiError.INCORRECT_PASSWORD }, { status: 403 });
         }
-        
-        return Response.json(loginRecord);
+
+        const session = await createSession(loginRecord.user_id, 60 * 24);
+        return Response.json(session);
     }, {
         body: z.object({
             username: z.string().trim(),

@@ -1,8 +1,12 @@
 import { ApiError } from "@/errors";
 import { API } from "./api";
 import { FormField, useFormData } from "./component/forms"
+import { ApiSchema } from "@/schema";
+import { useNavigate } from "react-router-dom";
 
 export function Login() {
+    const navigate = useNavigate();
+
     const form = useFormData({
         username: "",
         password: ""
@@ -41,7 +45,10 @@ export function Login() {
 
                     console.error(response);
                 } else {
-                    alert("Successful login");
+                    const session = ApiSchema.UnencryptedSession.parse(response.content);
+                    
+                    localStorage.setItem("session", JSON.stringify(session));
+                    navigate("/");
                 }
             }}
         >
