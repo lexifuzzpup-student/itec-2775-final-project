@@ -38,6 +38,7 @@ export function useNetworkJsonResource<Schema extends ZodType = ZodAny>({
     seamless ??= false;
     
     const [ loaded, setLoaded ] = useState<boolean>(false);
+    const [ status, setStatus ] = useState<number | null>(null);
     const [ result, setResult ] = useState<z.infer<Schema> | null>(null);
     const [ error, setError ] = useState<API.ErrorType | null>(null);
     const attempts = useRef(0);
@@ -61,6 +62,7 @@ export function useNetworkJsonResource<Schema extends ZodType = ZodAny>({
             setLoaded(false);
             setResult(null);
             setError(null);
+            setStatus(null);
         }
 
         try {
@@ -70,6 +72,7 @@ export function useNetworkJsonResource<Schema extends ZodType = ZodAny>({
             const response = await API.get(url, { authorization, signal: abortController.signal });
             abortControllers.current.delete(abortController)
 
+            setStatus(response.status);
             
             if(response.error) {
                 setError(response.error);
@@ -90,6 +93,7 @@ export function useNetworkJsonResource<Schema extends ZodType = ZodAny>({
             setLoaded(false);
             setResult(null);
             setError({ type: ApiError.UNKNOWN_ERROR });
+            setStatus(null);
 
             return false;
         }
