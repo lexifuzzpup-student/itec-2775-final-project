@@ -1,6 +1,6 @@
 import { ApiError } from "@/errors";
 import { NetworkResource } from "react-zod-networking";
-import { FormField, useFormData } from "react-lean-forms";
+import { FormField, FormSubmit, useFormData } from "react-lean-forms";
 import { ApiSchema } from "@/schema";
 import { useNavigate } from "react-router-dom";
 import { useLocalStorageJson } from "react-zod-localstorage";
@@ -46,7 +46,7 @@ export function Register() {
             <FormField type="text" displayName="Email" field={form.fields.email} />
             <FormField type="text" displayName="Password" field={form.fields.password} required />
             <FormField type="text" displayName="Confirm Password" field={form.fields.passwordConfirm} required />
-            <input type="submit" value="Register" />
+            <FormSubmit text="Register" />
         </form>
     </>
 }
