@@ -126,6 +126,22 @@ export default new Elysia({ name: "api" })
     }, {
         authenticate: true
     })
+    .get("/user/me/memberships", async ({ params, body, user }) => {
+        const spaces = await sql<(DatabaseSchema.Space & { is_admin: boolean })[]>`
+            SELECT m.is_admin, s.*
+            FROM space_members m
+            JOIN spaces s ON m.space_id = s.space_id
+            WHERE user_id = ${user.user_id}`;
+
+        return Response.json({
+            spaces
+        } satisfies ApiSchema.UserMemberships);
+    }, {
+        authenticate: true,
+        body: z.object({
+            name: z.string().trim().min(4, "Must be at least 4 characters").max(100, "Cannot be over 100 characters")
+        }),
+    })
     .post("/space/create", async ({ body, user }) => {
         const [ space ] = await sql<[DatabaseSchema.Space]>`
             INSERT INTO spaces ( name )

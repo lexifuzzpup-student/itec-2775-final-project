@@ -65,5 +65,12 @@ export namespace ApiSchema {
     export const UnencryptedSession = z.object({
         token: z.string(),
         expiration: z.coerce.date()
-    })
+    });
+
+    export type UserMemberships = z.infer<typeof UserMemberships>;
+    export const UserMemberships = z.object({
+        spaces: DatabaseSchema.Space.and(
+            z.object({ is_admin: z.boolean() })
+        ).array()
+    });
 }
