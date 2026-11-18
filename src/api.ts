@@ -27,9 +27,9 @@ export default new Elysia({ name: "api" })
             return Response.json({ type: ApiError.VALIDATION, error: error.messageValue }, { status: 422 })
         }
     })
-    .macro("authenticated", {
+    .macro("authenticate", {
         async resolve({ headers, status }) {
-            const token = headers["Authorization"];
+            const token = headers.authorization;
 
             if(!token) return status(401, { type: ApiError.UNAUTHORIZED });
 
