@@ -27,22 +27,13 @@ export function Login() {
                 if(response.error) {
                     const { type, error } = response.error;
                     if(type === ApiError.VALIDATION) {
-                        const fieldName = error.path.join(".");
-                        const field = form.getField(fieldName);
-
-                        if(field != null) {
-                            field.setError(error.message ?? "Error");
-                            return;
-                        }
+                        form.getField(error.path[0])?.setError(error.message ?? "Error");
                     } else if(type === ApiError.USER_NOT_FOUND) {
                         form.fields.username.setError("Cannot find username or email");
-                        return;
                     } else if(type === ApiError.NO_PASSWORD_SET) {
                         form.fields.password.setError("Account does not have a password set");
-                        return;
                     } else if(type === ApiError.INCORRECT_PASSWORD) {
                         form.fields.password.setError("Incorrect password");
-                        return;
                     }
 
                     console.error(response);

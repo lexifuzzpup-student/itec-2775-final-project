@@ -25,22 +25,14 @@ export function Register() {
 
                 const response = await NetworkResource.post("/api/register", { data });
 
-
                 if(response.error) {
-                    if(response.status === 422) {
-                        const { type, error } = response.error;
-                        if(type === ApiError.VALIDATION) {
-                            const fieldName = error.path.join(".");
-                            const field = form.getField(fieldName);
+                    const { type, error } = response.error;
 
-                            if(field != null) {
-                                field.setError(error.message ?? "Error");
-                                return;
-                            }
-                        }
+                    if(type === ApiError.VALIDATION) {
+                        form.getField(error.path[0])?.setError(error.message ?? "Error");
+                    } else {
+                        console.error(response);
                     }
-
-                    console.error(response);
                 } else {
                     const session = ApiSchema.UnencryptedSession.parse(response.content);
                     
