@@ -1,9 +1,11 @@
 import { ApiError } from "@/errors";
-import type { ApiSchema, DatabaseSchema } from "@/schema";
+import { DatabaseSchema, type ApiSchema } from "@/schema";
 import { FormField, FormSubmit, useFormData } from "react-lean-forms";
+import { useNavigate } from "react-router-dom";
 import { NetworkResource } from "react-zod-networking";
 
 export function CreateSpace({ user, session }: { user?: DatabaseSchema.User, session?: ApiSchema.UnencryptedSession }) {
+    const navigate = useNavigate();
     const form = useFormData({
         name: ""
     })
@@ -29,6 +31,9 @@ export function CreateSpace({ user, session }: { user?: DatabaseSchema.User, ses
                         } else {
                             console.error(response);
                         }
+                    } else {
+                        const space = DatabaseSchema.Space.parse(response.content);
+                        navigate("/space/" + space.space_id);
                     }
                 }}
             >

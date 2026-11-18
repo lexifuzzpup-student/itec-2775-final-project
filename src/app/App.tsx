@@ -6,6 +6,7 @@ import { useLocalStorageJson } from "react-zod-localstorage"
 import { ApiSchema, DatabaseSchema } from "@/schema"
 import { useNetworkJsonResource } from "react-zod-networking"
 import { CreateSpace } from "./CreateSpace"
+import { SpaceMessaging } from "./SpaceMessaging"
 
 export function App() {
     const [ session, setSession ] = useLocalStorageJson("session", ApiSchema.UnencryptedSession);
@@ -23,6 +24,7 @@ export function App() {
             <Route path="/register" element={<Register />} />
             <Route path="/login" element={<Login />} />
             <Route path="/create-space" element={<CreateSpace user={user.result} session={session} />} />
+            <Route path="/space/:spaceId" element={<SpaceMessaging user={user.result} session={session} />} />
         </Routes>
     </>
 }

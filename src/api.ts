@@ -126,13 +126,33 @@ export default new Elysia({ name: "api" })
     }, {
         authenticate: true
     })
-    .post("/space/create", async ({ headers, body, user }) => {
+    .post("/space/create", async ({ body, user }) => {
         const [ space ] = await sql<[DatabaseSchema.Space]>`
             INSERT INTO spaces ( name )
             VALUES ( ${body.name} )
             RETURNING *`;
         
         await addSpaceMember(space.space_id, user.user_id, true);
+
+        return Response.json(space);
+    }, {
+        authenticate: true,
+        body: z.object({
+            name: z.string().trim().min(4, "Must be at least 4 characters").max(100, "Cannot be over 100 characters")
+        }),
+    })
+    .get("/space/:spaceId", async ({ params, body, user }) => {
+        const [ membership ] = await sql<DatabaseSchema.SpaceMember[]>`
+            SELECT * FROM space_members
+            WHERE space_id = ${params.spaceId} AND user_id = ${user.user_id}`;
+
+        if(!membership) return Response.json({ type: ApiError.MEMBERSHIP_NOT_FOUND }, { status: 404 });
+
+        const [ space ] = await sql<DatabaseSchema.Space[]>`
+            SELECT * FROM spaces
+            WHERE space_id = ${params.spaceId}`;
+
+        if(!space) return Response.json({ type: ApiError.SPACE_NOT_FOUND }, { status: 404 });
 
         return Response.json(space);
     }, {
