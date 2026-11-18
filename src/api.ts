@@ -21,6 +21,15 @@ async function createSession(userId: number, minutesUntilExpiration: number) {
     return { token, expiration } as ApiSchema.UnencryptedSession;
 }
 
+async function addSpaceMember(spaceId: number, userId: number, admin: boolean = false) {
+    const [ spaceMember ] = await sql<[ DatabaseSchema.SpaceMember ]>`
+        INSERT INTO space_members ( space_id, user_id, is_admin )
+        VALUES ( ${spaceId}, ${userId}, ${admin} )
+        RETURNING *`;
+    
+    return spaceMember;
+}
+
 export default new Elysia({ name: "api" })
     .onError(({ code, error }) => {
         if(code == "VALIDATION") {
@@ -111,4 +120,24 @@ export default new Elysia({ name: "api" })
             username: z.string().trim(),
             password: z.string().trim()
         })
+    })
+    .get("/user/me", async ({ user }) => {
+        return Response.json(user);
+    }, {
+        authenticate: true
+    })
+    .post("/space/create", async ({ headers, body, user }) => {
+        const [ space ] = await sql<[DatabaseSchema.Space]>`
+            INSERT INTO spaces ( name )
+            VALUES ( ${body.name} )
+            RETURNING *`;
+        
+        await addSpaceMember(space.space_id, user.user_id, true);
+
+        return Response.json(space);
+    }, {
+        authenticate: true,
+        body: z.object({
+            name: z.string().trim().min(4, "Must be at least 4 characters").max(100, "Cannot be over 100 characters")
+        }),
     })

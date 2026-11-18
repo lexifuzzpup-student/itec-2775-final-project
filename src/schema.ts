@@ -45,6 +45,19 @@ export namespace DatabaseSchema {
         content: z.string(),
         creation_timestamp: z.date()
     });
+
+    export type SpaceMember = z.infer<typeof SpaceMember>;
+    export const SpaceMember = z.object({
+        space_id: z.int(),
+        user_id: z.int(),
+        is_admin: z.boolean()
+    });
+
+    export type InviteCode = z.infer<typeof InviteCode>;
+    export const InviteCode = z.object({
+        invite_code: z.string(),
+        space_id: z.int(),
+    });
 }
 
 export namespace ApiSchema {
