@@ -1,9 +1,9 @@
 import { ApiError } from "@/errors";
-import { API } from "./api";
-import { FormField, useFormData } from "./component/forms"
+import { NetworkResource } from "react-zod-networking";
+import { FormField, useFormData } from "react-lean-forms";
 import { ApiSchema } from "@/schema";
 import { useNavigate } from "react-router-dom";
-import { useLocalStorageJson } from "./hook/localStorage";
+import { useLocalStorageJson } from "react-zod-localstorage";
 
 export function Register() {
     const navigate = useNavigate();
@@ -23,7 +23,7 @@ export function Register() {
                 form.clearErrors();
                 const data = form.toJson();
 
-                const response = await API.post("/api/register", { data });
+                const response = await NetworkResource.post("/api/register", { data });
 
 
                 if(response.error) {

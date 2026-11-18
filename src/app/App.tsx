@@ -2,9 +2,9 @@ import { Link, Route, Routes } from "react-router-dom"
 import { Home } from "./Home"
 import { Register } from "./Register"
 import { Login } from "./Login"
-import { useLocalStorageJson } from "./hook/localStorage"
+import { useLocalStorageJson } from "react-zod-localstorage"
 import { ApiSchema, DatabaseSchema } from "@/schema"
-import { useNetworkJsonResource } from "./hook/networkResource"
+import { useNetworkJsonResource } from "react-zod-networking"
 
 export function App() {
     const [ session, setSession ] = useLocalStorageJson("session", ApiSchema.UnencryptedSession);
