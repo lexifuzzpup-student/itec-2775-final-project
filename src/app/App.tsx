@@ -1,15 +1,15 @@
-import { Link, Route, Routes, useNavigate } from "react-router-dom"
-import { Home } from "./Home"
-import { Register } from "./Register"
-import { Login } from "./Login"
-import { useLocalStorageJson } from "react-zod-localstorage"
 import { ApiSchema, DatabaseSchema } from "@/schema"
+import { useEffect, useState } from "react"
+import { SSEProvider, type Source } from "react-hooks-sse"
+import { Link, Route, Routes, useNavigate } from "react-router-dom"
+import { useLocalStorageJson } from "react-zod-localstorage"
 import { useNetworkJsonResource } from "react-zod-networking"
-import { CreateSpace } from "./CreateSpace"
-import { SpaceMessaging } from "./SpaceMessaging"
-import { SSEProvider } from "react-hooks-sse"
-import { useMemo, useState } from "react"
 import { SSE } from "sse.js"
+import { CreateSpace } from "./CreateSpace"
+import { Home } from "./Home"
+import { Login } from "./Login"
+import { Register } from "./Register"
+import { SpaceMessaging } from "./SpaceMessaging"
 
 export function App() {
     const navigate = useNavigate();
@@ -25,13 +25,21 @@ export function App() {
     // it to remount and call the getter for the sse endpoint again, since it
     // accepts a provider for an sse source, rather than just the sse source
     const [ sseSourceNonce, setSSESourceNonce ] = useState(0);
-    
-    const sseSource = useMemo(() => {
-        setSSESourceNonce(sseSourceNonce + 1);
-        return new SSE("/sse", {
-            headers: { "Authorization": session?.token ?? "" }
+    const [ sseSource, setSSESource ] = useState<Source>(undefined as unknown as Source);
+
+    useEffect(() => {        
+        const sse = new SSE("/sse", {
+            headers: { "Authorization": session?.token ?? "" },
+            autoReconnect: true,
+            reconnectDelay: 2000
         });
-    }, [ session ])
+        setSSESource(sse);
+
+        return () => {
+            sse.close();
+            setSSESourceNonce(sseSourceNonce + 1);
+        }
+    }, [ session ]);
 
     return <>
         <nav>
@@ -40,7 +48,7 @@ export function App() {
             <Link to="/login">Login</Link>
         </nav>
         <h1 style={{ width: "100%", textAlign: "center" }}>Chatting Platform{user.result && ` (Logged in as ${user.result?.username})`}</h1>
-        <SSEProvider key={sseSourceNonce} source={() => sseSource}>
+        { sseSource && <SSEProvider key={sseSourceNonce} source={() => sseSource!}>
             <Routes>
                 <Route path="/" element={<Home user={user.result} session={session} />} />
                 <Route path="/register" element={
@@ -58,6 +66,6 @@ export function App() {
                 <Route path="/create-space" element={<CreateSpace user={user.result} session={session} />} />
                 <Route path="/space/:spaceId" element={<SpaceMessaging user={user.result} session={session} />} />
             </Routes>
-        </SSEProvider>
+        </SSEProvider> }
     </>
 }

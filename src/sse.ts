@@ -51,6 +51,8 @@ export default new Elysia({ name: "chat" })
                     if(client) closeClient(user.user_id, client);
                 });
 
+                controller.enqueue({ event: "open" })
+
                 keepaliveInterval = setInterval(() => {
                     controller.enqueue({ event: "keepalive" });
                 }, 10_000);
