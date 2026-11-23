@@ -168,7 +168,7 @@ export default new Elysia({ name: "api" })
 
         const [ message ] = await sql<[DatabaseSchema.Message]>`
             INSERT INTO messages ( space_id, author_id, content, creation_timestamp )
-            VALUES ( ${body.space_id}, ${user.user_id}, ${body.content}, ${new Date()} )
+            VALUES ( ${body.spaceId}, ${user.user_id}, ${body.content}, ${new Date()} )
             RETURNING *`;
         
         const users = await sql<{ user_id: number }[]>`
@@ -177,7 +177,7 @@ export default new Elysia({ name: "api" })
             WHERE EXISTS (
                 SELECT 1
                 FROM space_members m
-                WHERE m.user_id = u.user_id AND m.space_id = ${body.space_id}
+                WHERE m.user_id = u.user_id AND m.space_id = ${body.spaceId}
             )`;
         
         const clients = getSSEClients(users.values().map(user => user.user_id));
@@ -200,7 +200,7 @@ export default new Elysia({ name: "api" })
     }, {
         authenticate: true,
         body: z.object({
-            space_id: z.int(),
+            spaceId: z.int(),
             content: z.string().trim().nonempty("Message cannot be empty").max(4000, "Message cannot be more than 4000 characters")
         })
     })

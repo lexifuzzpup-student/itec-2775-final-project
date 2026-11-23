@@ -50,7 +50,7 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
                 const response = await NetworkResource.post("/api/message/create", {
                     data: {
                         content: messageForm.fields.content.value,
-                        space_id: space.result.space_id
+                        spaceId: space.result.space_id
                     },
                     authorization: session?.token
                 });
