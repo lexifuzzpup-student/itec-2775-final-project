@@ -1,14 +1,9 @@
 import { ApiError } from "@/errors";
-import { NetworkResource } from "react-zod-networking";
-import { FormField, FormSubmit, useFormData } from "react-lean-forms";
 import { ApiSchema } from "@/schema";
-import { useNavigate } from "react-router-dom";
-import { useLocalStorageJson } from "react-zod-localstorage";
+import { FormField, FormSubmit, useFormData } from "react-lean-forms";
+import { NetworkResource } from "react-zod-networking";
 
-export function Register() {
-    const navigate = useNavigate();
-    const [ _, setSession ] = useLocalStorageJson("session", ApiSchema.UnencryptedSession);
-
+export function Register({ onRegistered }: { onRegistered: (session: ApiSchema.UnencryptedSession) => void }) {
     const form = useFormData({
         username: "",
         email: "",
@@ -36,8 +31,7 @@ export function Register() {
                 } else {
                     const session = ApiSchema.UnencryptedSession.parse(response.content);
                     
-                    setSession(session);
-                    navigate("/");
+                    onRegistered(session);
                 }
             }}
         >

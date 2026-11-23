@@ -1,4 +1,4 @@
-import { Link, Route, Routes } from "react-router-dom"
+import { Link, Route, Routes, useNavigate } from "react-router-dom"
 import { Home } from "./Home"
 import { Register } from "./Register"
 import { Login } from "./Login"
@@ -9,8 +9,14 @@ import { CreateSpace } from "./CreateSpace"
 import { SpaceMessaging } from "./SpaceMessaging"
 
 export function App() {
+    const navigate = useNavigate();
     const [ session, setSession ] = useLocalStorageJson("session", ApiSchema.UnencryptedSession);
-    const user = useNetworkJsonResource({ url: "/api/user/me", schema: DatabaseSchema.User, authorization: session?.token });
+    const user = useNetworkJsonResource({
+        url: "/api/user/me",
+        schema: DatabaseSchema.User,
+        authorization: session?.token,
+        autoFetch: session != null
+    });
 
     return <>
         <nav>
@@ -21,8 +27,18 @@ export function App() {
         <h1 style={{ width: "100%", textAlign: "center" }}>Chatting Platform{user.result && ` (Logged in as ${user.result?.username})`}</h1>
         <Routes>
             <Route path="/" element={<Home user={user.result} session={session} />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={
+                <Register onRegistered={session => {
+                    setSession(session);
+                    navigate("/");
+                }} />
+            } />
+            <Route path="/login" element={
+                <Login onLoggedIn={session => {
+                    setSession(session);
+                    navigate("/");
+                }} />
+            } />
             <Route path="/create-space" element={<CreateSpace user={user.result} session={session} />} />
             <Route path="/space/:spaceId" element={<SpaceMessaging user={user.result} session={session} />} />
         </Routes>
