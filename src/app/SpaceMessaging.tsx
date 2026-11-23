@@ -11,7 +11,7 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
     const message = useSSE<SSESchema.Message | null>("message", null, {
         parser: data => SSESchema.Message.parse(JSON.parse(data))
     });
-    const [ messages, setMessages ] = useState(new Array<DatabaseSchema.Message>);
+    const [ messages, setMessages ] = useState(new Array<SSESchema.Message>);
 
     useEffect(() => {
         if(message) setMessages(messages => messages.concat(message));
@@ -33,7 +33,7 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
 
             <ul>
                 { messages.map(message => (
-                    <li key={message.message_id}>{message.content} - {message.message_id}</li>
+                    <li key={message.message_id}>&lt;{message.author_username}&gt; {message.content}</li>
                 )) }
             </ul>
         </div>

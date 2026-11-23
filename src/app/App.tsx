@@ -8,6 +8,8 @@ import { useNetworkJsonResource } from "react-zod-networking"
 import { CreateSpace } from "./CreateSpace"
 import { SpaceMessaging } from "./SpaceMessaging"
 import { SSEProvider } from "react-hooks-sse"
+import { useMemo, useState } from "react"
+import { SSE } from "sse.js"
 
 export function App() {
     const navigate = useNavigate();
@@ -19,6 +21,18 @@ export function App() {
         autoFetch: session != null
     });
 
+    // a nonce is used to invalidate the old SSEProvider component, forcing
+    // it to remount and call the getter for the sse endpoint again, since it
+    // accepts a provider for an sse source, rather than just the sse source
+    const [ sseSourceNonce, setSSESourceNonce ] = useState(0);
+    
+    const sseSource = useMemo(() => {
+        setSSESourceNonce(sseSourceNonce + 1);
+        return new SSE("/sse", {
+            headers: { "Authorization": session?.token ?? "" }
+        });
+    }, [ session ])
+
     return <>
         <nav>
             <Link to="/">Home</Link>
@@ -26,7 +40,7 @@ export function App() {
             <Link to="/login">Login</Link>
         </nav>
         <h1 style={{ width: "100%", textAlign: "center" }}>Chatting Platform{user.result && ` (Logged in as ${user.result?.username})`}</h1>
-        <SSEProvider endpoint="/sse">
+        <SSEProvider key={sseSourceNonce} source={() => sseSource}>
             <Routes>
                 <Route path="/" element={<Home user={user.result} session={session} />} />
                 <Route path="/register" element={

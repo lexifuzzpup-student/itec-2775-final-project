@@ -81,6 +81,7 @@ export namespace SSESchema {
         message_id: z.int(),
         space_id: z.int(),
         author_id: z.int(),
+        author_username: z.string(),
         content: z.string(),
         creation_timestamp: z.coerce.date()
     });
