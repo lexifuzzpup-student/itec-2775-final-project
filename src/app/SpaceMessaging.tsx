@@ -45,12 +45,12 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
 
             <form onSubmit={async event => {
                 event.preventDefault();
-                if(spaceId == null) return;
+                if(!space.result) return;
 
                 const response = await NetworkResource.post("/api/message/create", {
                     data: {
                         content: messageForm.fields.content.value,
-                        space_id: +spaceId
+                        space_id: space.result.space_id
                     },
                     authorization: session?.token
                 });
