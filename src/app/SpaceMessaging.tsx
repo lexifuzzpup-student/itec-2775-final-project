@@ -37,12 +37,12 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
     const message = useSSE<SSESchema.Message | null>("message", null, {
         parser: data => SSESchema.Message.parse(JSON.parse(data))
     });
-    useEffect(() => { message && addMessage(message) }, [ message ]);
+    useEffect(() => { message && message.space_id === space.result?.space_id && addMessage(message) }, [ message ]);
 
     const addedMember = useSSE<SSESchema.Member | null>("add-member", null, {
         parser: data => SSESchema.Member.parse(JSON.parse(data))
     });
-    useEffect(() => { addedMember && addMember(addedMember) }, [ addedMember ]);
+    useEffect(() => { addedMember && addedMember.space_id === space.result?.space_id && addMember(addedMember) }, [ addedMember ]);
 
     const space = useNetworkJsonResource({
         url: "/api/space/" + spaceId,
