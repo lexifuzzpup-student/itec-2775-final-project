@@ -98,6 +98,11 @@ export namespace ApiSchema {
     export const Members = z.object({
         members: Member.array()
     });
+
+    export type Invites = z.infer<typeof Invites>;
+    export const Invites = z.object({
+        invites: DatabaseSchema.InviteCode.array()
+    });
 }
 
 export namespace SSESchema {

@@ -12,6 +12,7 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
 
     const [ messages, setMessages ] = useState(new Array<SSESchema.Message>);
     const [ members, setMembers ] = useState(new Array<SSESchema.Member>);
+    const [ inviteCodes, setInviteCodes ] = useState(new Array<DatabaseSchema.InviteCode>);
 
     const addMessage = useCallback((message: SSESchema.Message) => {
         setMessages(messages => {
@@ -64,6 +65,13 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
         autoFetch: space != null
     });
 
+    useEffect(() => {
+        if(!remoteMessages.result) return;
+        for(const message of remoteMessages.result!.messages) {
+            addMessage(message);
+        }
+    }, [ remoteMessages.result ]);
+
     const remoteMembers = useNetworkJsonResource({
         url: "/api/space/" + spaceId + "/members",
         authorization: session?.token,
@@ -72,20 +80,25 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
     });
 
     useEffect(() => {
-        if(!remoteMessages.result) return;
-        for(const message of remoteMessages.result!.messages) {
-            addMessage(message);
-        }
-    }, [ remoteMessages.result ]);
-
-    useEffect(() => {
         if(!remoteMembers.result) return;
         for(const member of remoteMembers.result!.members) {
             addMember(member);
         }
     }, [ remoteMembers.result ]);
 
-    const [ inviteCodes, setInviteCodes ] = useState(new Array<DatabaseSchema.InviteCode>);
+    const remoteInviteCodes = useNetworkJsonResource({
+        url: "/api/space/" + spaceId + "/invites",
+        authorization: session?.token,
+        schema: ApiSchema.Invites,
+        autoFetch: space != null && membership.result?.is_admin
+    });
+
+    useEffect(() => {
+        if(!remoteInviteCodes.result) return;
+        for(const inviteCode of remoteInviteCodes.result!.invites) {
+            setInviteCodes(invites => invites.concat(inviteCode));
+        }
+    }, [ remoteInviteCodes.result ]);
 
     useEffect(() => {
         if(space.error) navigate("/");
@@ -115,14 +128,36 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
                         }
                     }}>Create Invite</button>
                     <ul>
-                        {inviteCodes.map(inviteCode => <li key={inviteCode.invite_code}>{inviteCode.invite_code}</li>)}
+                        { inviteCodes.map(inviteCode => (
+                            <li key={inviteCode.invite_code}>
+                                <span>{inviteCode.invite_code}</span>
+                                <button onClick={async () => {
+                                    const response = await NetworkResource.del("/api/space/" + spaceId + "/invite/" + inviteCode.invite_code, {
+                                        authorization: session?.token
+                                    })
+
+                                    if(response.error) {
+                                        console.error(response.error);
+                                    } else {                                
+                                        setInviteCodes(inviteCodes => {
+                                            const index = inviteCodes.findIndex(invite => invite.invite_code == inviteCode.invite_code);
+                                            if(index === -1) return inviteCodes;
+
+                                            return inviteCodes.toSpliced(index, 1);
+                                        });
+                                    }
+                                }}>X</button>
+                            </li>
+                        ) ) }
                     </ul>
                 </fieldset>
             </> }
 
             <ul>
                 { members.map(member => (
-                    <li key={member.user_id}>{member.username}{member.is_admin ? " (admin)" : ""}</li>
+                    <li key={member.user_id}>
+                        <span>{member.username}{member.is_admin ? " (admin)" : ""}</span>
+                    </li>
                 )) }
             </ul>
 

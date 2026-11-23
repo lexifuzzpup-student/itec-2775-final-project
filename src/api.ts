@@ -314,4 +314,30 @@ export default new Elysia({ name: "api" })
         }, {
             requireAdmin: true
         })
+        .get("/invites", async ({ params }) => {
+            const invites = await sql<DatabaseSchema.InviteCode[]>`
+                SELECT * FROM invite_codes
+                WHERE space_id = ${params.spaceId}`;
+
+            return Response.json({
+                invites
+            } satisfies ApiSchema.Invites);
+        }, {
+            requireAdmin: true
+        })
+        .delete("/invite/:inviteCode", async ({ params }) => {
+            const [ invite ] = await sql<DatabaseSchema.InviteCode[]>`
+                DELETE FROM invite_codes
+                WHERE invite_code = ${params.inviteCode}
+                RETURNING *`;
+
+            if(!invite) return Response.json({ type: ApiError.INVALID_INVITE }, { status: 404 });
+            
+            return Response.json({ success: true });
+        }, {
+            requireAdmin: true,
+            params: z.object({
+                inviteCode: z.string().trim().nonempty()
+            })
+        })
     )
