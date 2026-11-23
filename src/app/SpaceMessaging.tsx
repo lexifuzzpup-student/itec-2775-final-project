@@ -63,6 +63,8 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
                     } else {
                         console.error(error);
                     }
+                } else {
+                    messageForm.resetFields();
                 }
             }} >
                 <FormField displayName="Message" type="text" field={messageForm.fields.content} />
