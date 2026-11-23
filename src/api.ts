@@ -161,6 +161,28 @@ export default new Elysia({ name: "api" })
             name: z.string().trim().min(4, "Must be at least 4 characters").max(100, "Cannot be over 100 characters")
         }),
     })
+    .get("/space/:spaceId/messages", async ({ user, params }) => {
+        const membership = await getSpaceMember(params.spaceId, user.user_id);
+
+        if(!membership) return Response.json({ type: ApiError.NOT_IN_SPACE }, { status: 403 });
+
+        const messages = await sql<[SSESchema.Message]>`
+            SELECT m.*, u.username as author_username
+            FROM messages m
+            JOIN users u ON m.author_id = u.user_id
+            WHERE space_id = ${params.spaceId}
+            ORDER BY creation_timestamp DESC
+            LIMIT 50`;
+
+        return Response.json({
+            messages
+        } satisfies ApiSchema.Messages)
+    }, {
+        authenticate: true,
+        params: z.object({
+            spaceId: z.coerce.number()
+        })
+    })
     .post("/message/create", async ({ body, user }) => {
         const membership = await getSpaceMember(body.spaceId, user.user_id);
 

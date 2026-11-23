@@ -1,6 +1,6 @@
 import { ApiError } from "@/errors";
-import { DatabaseSchema, SSESchema, type ApiSchema } from "@/schema";
-import { useEffect, useRef, useState } from "react";
+import { ApiSchema, DatabaseSchema, SSESchema } from "@/schema";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSSE } from "react-hooks-sse";
 import { FormField, FormSubmit, useFormData } from "react-lean-forms";
 import { useNavigate, useParams } from "react-router-dom";
@@ -15,15 +15,37 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
     });
     const [ messages, setMessages ] = useState(new Array<SSESchema.Message>);
 
-    useEffect(() => {
-        if(message) setMessages(messages => messages.concat(message));
-    }, [ message ]);
+    const addMessage = useCallback((message: SSESchema.Message) => {
+        setMessages(messages => {
+            const index = messages.findIndex(otherMessage =>
+                otherMessage.creation_timestamp.getTime() > message.creation_timestamp.getTime());
+
+            if(index === 0) return [message].concat(messages);
+            if(index === -1) return messages.concat(message);
+            else return messages.toSpliced(index, 0, message);
+        })
+    }, []);
+
+    useEffect(() => { message && addMessage(message) }, [ message ]);
 
     const space = useNetworkJsonResource({
         url: "/api/space/" + spaceId,
         authorization: session?.token,
         schema: DatabaseSchema.Space
     });
+
+    const remoteMessages = useNetworkJsonResource({
+        url: "/api/space/" + spaceId + "/messages",
+        authorization: session?.token,
+        schema: ApiSchema.Messages
+    });
+
+    useEffect(() => {
+        if(!remoteMessages.result) return;
+        for(const message of remoteMessages.result!.messages) {
+            addMessage(message);
+        }
+    }, [ remoteMessages.result ]);
 
     useEffect(() => {
         if(space.error) navigate("/");

@@ -73,9 +73,7 @@ export namespace ApiSchema {
             z.object({ is_admin: z.boolean() })
         ).array()
     });
-}
 
-export namespace SSESchema {
     export type Message = z.infer<typeof Message>;
     export const Message = z.object({
         message_id: z.int(),
@@ -85,4 +83,14 @@ export namespace SSESchema {
         content: z.string(),
         creation_timestamp: z.coerce.date()
     });
+
+    export type Messages = z.infer<typeof Messages>;
+    export const Messages = z.object({
+        messages: Message.array()
+    });
+}
+
+export namespace SSESchema {
+    export type Message = z.infer<typeof Message>;
+    export const Message = ApiSchema.Message;
 }
