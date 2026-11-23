@@ -88,6 +88,17 @@ export namespace ApiSchema {
     export const Messages = z.object({
         messages: Message.array()
     });
+
+    export type Member = z.infer<typeof Member>;
+    export const Member = z.object({
+        username: z.string(),
+        is_admin: z.boolean()
+    });
+
+    export type Members = z.infer<typeof Members>;
+    export const Members = z.object({
+        sembers: Member.array()
+    });
 }
 
 export namespace SSESchema {

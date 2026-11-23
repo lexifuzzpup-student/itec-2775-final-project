@@ -140,89 +140,118 @@ export default new Elysia({ name: "api" })
             name: z.string().trim().min(4, "Must be at least 4 characters").max(100, "Cannot be over 100 characters")
         }),
     })
-    .get("/space/:spaceId", async ({ params, body, user }) => {
-        const membership = await getSpaceMember(params.spaceId, user.user_id);
-
-        if(!membership) return Response.json({ type: ApiError.MEMBERSHIP_NOT_FOUND }, { status: 404 });
-
-        const [ space ] = await sql<DatabaseSchema.Space[]>`
-            SELECT * FROM spaces
-            WHERE space_id = ${params.spaceId}`;
-
-        if(!space) return Response.json({ type: ApiError.SPACE_NOT_FOUND }, { status: 404 });
-
-        return Response.json(space);
-    }, {
-        authenticate: true,
-        params: z.object({
-            spaceId: z.coerce.number()
-        }),
-        body: z.object({
-            name: z.string().trim().min(4, "Must be at least 4 characters").max(100, "Cannot be over 100 characters")
-        }),
-    })
-    .get("/space/:spaceId/messages", async ({ user, params }) => {
-        const membership = await getSpaceMember(params.spaceId, user.user_id);
-
-        if(!membership) return Response.json({ type: ApiError.NOT_IN_SPACE }, { status: 403 });
-
-        const messages = await sql<[SSESchema.Message]>`
-            SELECT m.*, u.username as author_username
-            FROM messages m
-            JOIN users u ON m.author_id = u.user_id
-            WHERE space_id = ${params.spaceId}
-            ORDER BY creation_timestamp DESC
-            LIMIT 50`;
-
-        return Response.json({
-            messages
-        } satisfies ApiSchema.Messages)
-    }, {
-        authenticate: true,
+    .group("/space/:spaceId", {
         params: z.object({
             spaceId: z.coerce.number()
         })
-    })
-    .post("/message/create", async ({ body, user }) => {
-        const membership = await getSpaceMember(body.spaceId, user.user_id);
+    }, app => app
+        .macro("requireMembership", {
+            authenticate: true,
+            async resolve({ user, params, status }) {
+                const membership = await getSpaceMember(params.spaceId, user.user_id);
 
-        if(!membership) return Response.json({ type: ApiError.NOT_IN_SPACE }, { status: 403 });
+                if(!membership) return status(403, { type: ApiError.NOT_IN_SPACE });
 
-        const [ message ] = await sql<[DatabaseSchema.Message]>`
-            INSERT INTO messages ( space_id, author_id, content, creation_timestamp )
-            VALUES ( ${body.spaceId}, ${user.user_id}, ${body.content}, ${new Date()} )
-            RETURNING *`;
-        
-        const users = await sql<{ user_id: number }[]>`
-            SELECT user_id
-            FROM users u
-            WHERE EXISTS (
-                SELECT 1
+                return { membership };
+            }
+        })
+        .get("", async ({ params }) => {
+            const [ space ] = await sql<DatabaseSchema.Space[]>`
+                SELECT * FROM spaces
+                WHERE space_id = ${params.spaceId}`;
+
+            if(!space) return Response.json({ type: ApiError.SPACE_NOT_FOUND }, { status: 404 });
+
+            return Response.json(space);
+        }, {
+            requireMembership: true
+        })
+        .get("/messages", async ({ params }) => {
+            const messages = await sql<[SSESchema.Message]>`
+                SELECT m.*, u.username as author_username
+                FROM messages m
+                JOIN users u ON m.author_id = u.user_id
+                WHERE space_id = ${params.spaceId}
+                ORDER BY creation_timestamp DESC
+                LIMIT 50`;
+
+            return Response.json({
+                messages
+            } satisfies ApiSchema.Messages)
+        }, {
+            requireMembership: true,
+            params: z.object({
+                spaceId: z.coerce.number()
+            })
+        })
+        .get("/member/:userId", async ({ params }) => {
+            const [ member ] = await sql<ApiSchema.Member[]>`
+                SELECT u.username, m.is_admin
                 FROM space_members m
-                WHERE m.user_id = u.user_id AND m.space_id = ${body.spaceId}
-            )`;
-        
-        const clients = getSSEClients(users.values().map(user => user.user_id));
+                JOIN users u ON m.user_id = u.user_id
+                WHERE m.space_id = ${params.spaceId} AND m.user_id = ${params.userId}`;
 
-        const payload = {
-            ...message,
-            author_username: user.username
-        } satisfies SSESchema.Message;
+            if(!member) return Response.json({ type: ApiError.MEMBERSHIP_NOT_FOUND }, { status: 404 });
 
-        const ssePayload = {
-            event: "message",
-            data: payload
-        } satisfies SSEPayload;
-        
-        for(const client of clients) {
-            client.enqueue(ssePayload);
-        }
-
-        return Response.json(payload);
-    }, {
-        authenticate: true,
-        body: z.object({
-            spaceId: z.int(),
-            content: z.string().trim().nonempty("Message cannot be empty").max(4000, "Message cannot be more than 4000 characters")
+            return Response.json(member);
+        }, {
+            requireMembership: true,
+            params: z.object({
+                userId: z.coerce.number()
+            })
         })
-    })
+        .get("/members", async ({ params }) => {
+            const [ member ] = await sql<ApiSchema.Member[]>`
+                SELECT u.username, m.is_admin
+                FROM space_members m
+                JOIN users u ON m.user_id = u.user_id
+                WHERE m.space_id = ${params.spaceId} AND m.user_id = ${params.userId}`;
+
+            if(!member) return Response.json({ type: ApiError.MEMBERSHIP_NOT_FOUND }, { status: 404 });
+
+            return Response.json(member);
+        }, {
+            requireMembership: true,
+            params: z.object({
+                userId: z.coerce.number()
+            })
+        })
+        .post("/message/create", async ({ body, params, user }) => {
+            const [ message ] = await sql<[DatabaseSchema.Message]>`
+                INSERT INTO messages ( space_id, author_id, content, creation_timestamp )
+                VALUES ( ${params.spaceId}, ${user.user_id}, ${body.content}, ${new Date()} )
+                RETURNING *`;
+            
+            const users = await sql<{ user_id: number }[]>`
+                SELECT user_id
+                FROM users u
+                WHERE EXISTS (
+                    SELECT 1
+                    FROM space_members m
+                    WHERE m.user_id = u.user_id AND m.space_id = ${params.spaceId}
+                )`;
+            
+            const clients = getSSEClients(users.values().map(user => user.user_id));
+
+            const payload = {
+                ...message,
+                author_username: user.username
+            } satisfies SSESchema.Message;
+
+            const ssePayload = {
+                event: "message",
+                data: payload
+            } satisfies SSEPayload;
+            
+            for(const client of clients) {
+                client.enqueue(ssePayload);
+            }
+
+            return Response.json(payload);
+        }, {
+            requireMembership: true,
+            body: z.object({
+                content: z.string().trim().nonempty("Message cannot be empty").max(4000, "Message cannot be more than 4000 characters")
+            })
+        })
+    )

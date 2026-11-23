@@ -69,10 +69,9 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
                 event.preventDefault();
                 if(!space.result) return;
 
-                const response = await NetworkResource.post("/api/message/create", {
+                const response = await NetworkResource.post("/api/space/" + space.result.space_id + "/message/create", {
                     data: {
-                        content: messageForm.fields.content.value,
-                        spaceId: space.result.space_id
+                        content: messageForm.fields.content.value
                     },
                     authorization: session?.token
                 });
