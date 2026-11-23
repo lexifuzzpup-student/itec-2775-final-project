@@ -1,10 +1,11 @@
-import Elysia from "elysia";
+import Elysia, { sse } from "elysia";
 import z from "zod";
 import { ApiError } from "./errors";
 import { sql } from "./database";
 import { password, SHA512 } from "bun";
-import { DatabaseSchema, type ApiSchema } from "./schema";
+import { DatabaseSchema, SSESchema, type ApiSchema } from "./schema";
 import { authenticateMacro } from "./macro";
+import { getSSEClients } from "./sse";
 
 async function createSession(userId: number, minutesUntilExpiration: number) {
     const expiration = new Date();
@@ -150,4 +151,43 @@ export default new Elysia({ name: "api" })
         body: z.object({
             name: z.string().trim().min(4, "Must be at least 4 characters").max(100, "Cannot be over 100 characters")
         }),
+    })
+    .post("/message/create", async ({ body, user }) => {
+        const [ message ] = await sql<[DatabaseSchema.Message]>`
+            INSERT INTO messages ( space_id, author_id, content, creation_timestamp )
+            VALUES ( ${body.space_id}, ${user.user_id}, ${body.content}, ${new Date()} )
+            RETURNING *`;
+        
+        const users = await sql<{ user_id: number }[]>`
+            SELECT user_id
+            FROM users u
+            WHERE EXISTS (
+                SELECT 1
+                FROM space_members m
+                WHERE m.user_id = u.user_id AND m.space_id = ${body.space_id}
+            )`;
+        
+        const clients = getSSEClients(users.values().map(user => user.user_id));
+
+        const payload = {
+            ...message,
+            author_username: user.username
+        } satisfies SSESchema.Message;
+
+        const ssePayload = sse({
+            event: "message",
+            data: payload
+        });
+        
+        for(const client of clients) {
+            client.enqueue(ssePayload);
+        }
+
+        return Response.json(payload);
+    }, {
+        authenticate: true,
+        body: z.object({
+            space_id: z.int(),
+            content: z.string().trim().nonempty("Message cannot be empty").max(4000, "Message cannot be more than 4000 characters")
+        })
     })

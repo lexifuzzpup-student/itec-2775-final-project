@@ -1,8 +1,10 @@
+import { ApiError } from "@/errors";
 import { DatabaseSchema, SSESchema, type ApiSchema } from "@/schema";
 import { useEffect, useRef, useState } from "react";
 import { useSSE } from "react-hooks-sse";
+import { FormField, FormSubmit, useFormData } from "react-lean-forms";
 import { useNavigate, useParams } from "react-router-dom";
-import { useNetworkJsonResource } from "react-zod-networking";
+import { NetworkResource, useNetworkJsonResource } from "react-zod-networking";
 
 export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, session?: ApiSchema.UnencryptedSession }) {
     const navigate = useNavigate();
@@ -27,6 +29,10 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
         if(space.error) navigate("/");
     })
 
+    const messageForm = useFormData({
+        content: ""
+    })
+
     return (
         <div className="modal" style={{ margin: "0.5rem", padding: "0.5rem" }}>
             <h2>{ space.result?.name }</h2>
@@ -36,6 +42,32 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
                     <li key={message.message_id}>&lt;{message.author_username}&gt; {message.content}</li>
                 )) }
             </ul>
+
+            <form onSubmit={async event => {
+                event.preventDefault();
+                if(spaceId == null) return;
+
+                const response = await NetworkResource.post("/api/message/create", {
+                    data: {
+                        content: messageForm.fields.content.value,
+                        space_id: +spaceId
+                    },
+                    authorization: session?.token
+                });
+
+                if(response.error) {
+                    const { type, error } = response.error;
+
+                    if(type === ApiError.VALIDATION) {
+                        messageForm.getField(error.path[0])?.setError(error.message ?? "Error");
+                    } else {
+                        console.error(error);
+                    }
+                }
+            }} >
+                <FormField displayName="Message" type="text" field={messageForm.fields.content} />
+                <FormSubmit />
+            </form>
         </div>
     )
 }

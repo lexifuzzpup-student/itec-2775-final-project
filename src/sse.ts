@@ -1,25 +1,26 @@
 import Elysia, { type SSEPayload } from "elysia";
 import { authenticateMacro } from "./macro";
 
-type SSEClient = ReadableStream<SSEPayload>;
+type SSEClient = ReadableStreamDefaultController<SSEPayload>;
 
 type UserID = number | [never];
 
 // automatically remove clients when the sse closes
 const sseClients = new Map<UserID, Set<SSEClient>>;
 
-async function closeClient(userId: UserID, client: SSEClient) {
+function closeClient(userId: UserID, client: SSEClient) {
     const clientList = sseClients.get(userId);
     if(!clientList) return;
 
-    clientList.delete(client);
-    if(clientList.size === 0) sseClients.delete(userId);
+    if(clientList.delete(client)) {
+        client.close();
+    }
 
-    await client.cancel();
+    if(clientList.size === 0) sseClients.delete(userId);
 }
 
 export function getSSEClients(userIds: Iterable<UserID>) {
-    const clients = new Set;
+    const clients = new Set<SSEClient>;
 
     for(const userId of userIds) {
         const clientList = sseClients.get(userId);
@@ -36,15 +37,31 @@ export function getSSEClients(userIds: Iterable<UserID>) {
 export default new Elysia({ name: "chat" })
     .use(authenticateMacro)
     .get("/sse", async function*({ user, request }) {
-        const client: SSEClient = new ReadableStream<SSEPayload>();
+        let client: SSEClient | undefined;
+        const stream = new ReadableStream<SSEPayload>({
+            start(controller) {
+                client = controller;
 
-        const clientList = sseClients.getOrInsertComputed(user.user_id, () => new Set);
-        clientList.add(client);
+                const clientList = sseClients.getOrInsertComputed(user.user_id, () => new Set);
+                clientList.add(client);
 
-        request.signal.addEventListener("abort", () => closeClient(user.user_id, client));
+                request.signal.addEventListener("abort", () => {
+                    if(client) closeClient(user.user_id, client);
+                });
+            }
+        });
 
-        const reader = client.getReader();
-        while(true) yield await reader.read();
+        const reader = stream.getReader();
+        while(true) {
+            const result = await reader.read();
+
+            if(result.done) {
+                if(client) closeClient(user.user_id, client);
+                break;
+            } else {
+                yield result.value;
+            }
+        }
     }, {
         authenticate: true
     })
