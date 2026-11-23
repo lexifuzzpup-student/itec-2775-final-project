@@ -1,4 +1,4 @@
-import Elysia, { type SSEPayload } from "elysia";
+import Elysia, { sse, type SSEPayload } from "elysia";
 import { authenticateMacro } from "./macro";
 
 type SSEClient = ReadableStreamDefaultController<SSEPayload>;
@@ -38,6 +38,8 @@ export default new Elysia({ name: "chat" })
     .use(authenticateMacro)
     .get("/sse", async function*({ user, request }) {
         let client: SSEClient | undefined;
+        let keepaliveInterval: NodeJS.Timeout;
+
         const stream = new ReadableStream<SSEPayload>({
             start(controller) {
                 client = controller;
@@ -48,10 +50,19 @@ export default new Elysia({ name: "chat" })
                 request.signal.addEventListener("abort", () => {
                     if(client) closeClient(user.user_id, client);
                 });
+
+                keepaliveInterval = setInterval(() => {
+                    controller.enqueue(sse({ event: "keepalive" }));
+                }, 10_000);
             }
         });
 
         const reader = stream.getReader();
+        
+        reader.closed.then(() => {
+            clearInterval(keepaliveInterval);
+        });
+
         while(true) {
             const result = await reader.read();
 
