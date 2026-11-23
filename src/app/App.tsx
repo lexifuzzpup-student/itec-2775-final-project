@@ -7,6 +7,7 @@ import { ApiSchema, DatabaseSchema } from "@/schema"
 import { useNetworkJsonResource } from "react-zod-networking"
 import { CreateSpace } from "./CreateSpace"
 import { SpaceMessaging } from "./SpaceMessaging"
+import { SSEProvider } from "react-hooks-sse"
 
 export function App() {
     const navigate = useNavigate();
@@ -25,22 +26,24 @@ export function App() {
             <Link to="/login">Login</Link>
         </nav>
         <h1 style={{ width: "100%", textAlign: "center" }}>Chatting Platform{user.result && ` (Logged in as ${user.result?.username})`}</h1>
-        <Routes>
-            <Route path="/" element={<Home user={user.result} session={session} />} />
-            <Route path="/register" element={
-                <Register onRegistered={session => {
-                    setSession(session);
-                    navigate("/");
-                }} />
-            } />
-            <Route path="/login" element={
-                <Login onLoggedIn={session => {
-                    setSession(session);
-                    navigate("/");
-                }} />
-            } />
-            <Route path="/create-space" element={<CreateSpace user={user.result} session={session} />} />
-            <Route path="/space/:spaceId" element={<SpaceMessaging user={user.result} session={session} />} />
-        </Routes>
+        <SSEProvider endpoint="/sse">
+            <Routes>
+                <Route path="/" element={<Home user={user.result} session={session} />} />
+                <Route path="/register" element={
+                    <Register onRegistered={session => {
+                        setSession(session);
+                        navigate("/");
+                    }} />
+                } />
+                <Route path="/login" element={
+                    <Login onLoggedIn={session => {
+                        setSession(session);
+                        navigate("/");
+                    }} />
+                } />
+                <Route path="/create-space" element={<CreateSpace user={user.result} session={session} />} />
+                <Route path="/space/:spaceId" element={<SpaceMessaging user={user.result} session={session} />} />
+            </Routes>
+        </SSEProvider>
     </>
 }

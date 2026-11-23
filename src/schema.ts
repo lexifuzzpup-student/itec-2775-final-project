@@ -74,3 +74,14 @@ export namespace ApiSchema {
         ).array()
     });
 }
+
+export namespace SSESchema {
+    export type Message = z.infer<typeof Message>;
+    export const Message = z.object({
+        message_id: z.int(),
+        space_id: z.int(),
+        author_id: z.int(),
+        content: z.string(),
+        creation_timestamp: z.coerce.date()
+    });
+}

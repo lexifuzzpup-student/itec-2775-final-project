@@ -16,6 +16,7 @@
     "postgres": "^3.4.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-hooks-sse": "^2.1.0",
     "react-lean-forms": "1.0.0",
     "react-router-dom": "^7.18.5",
     "react-zod-localstorage": "^1.0.0",
