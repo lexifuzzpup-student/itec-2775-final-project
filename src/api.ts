@@ -1,10 +1,10 @@
-import Elysia, { sse } from "elysia";
-import z from "zod";
-import { ApiError } from "./errors";
-import { sql } from "./database";
 import { password, SHA512 } from "bun";
-import { DatabaseSchema, SSESchema, type ApiSchema } from "./schema";
+import Elysia, { type SSEPayload } from "elysia";
+import z from "zod";
+import { sql } from "./database";
+import { ApiError } from "./errors";
 import { authenticateMacro } from "./macro";
+import { DatabaseSchema, SSESchema, type ApiSchema } from "./schema";
 import { getSSEClients } from "./sse";
 
 async function createSession(userId: number, minutesUntilExpiration: number) {
@@ -30,6 +30,14 @@ async function addSpaceMember(spaceId: number, userId: number, admin: boolean = 
         RETURNING *`;
     
     return spaceMember;
+}
+
+async function getSpaceMember(spaceId: number, userId: number) {
+    const [ membership ] = await sql<DatabaseSchema.SpaceMember[]>`
+        SELECT * FROM space_members
+        WHERE space_id = ${spaceId} AND user_id = ${userId}`;
+    
+    return membership;
 }
 
 export default new Elysia({ name: "api" })
@@ -133,9 +141,7 @@ export default new Elysia({ name: "api" })
         }),
     })
     .get("/space/:spaceId", async ({ params, body, user }) => {
-        const [ membership ] = await sql<DatabaseSchema.SpaceMember[]>`
-            SELECT * FROM space_members
-            WHERE space_id = ${params.spaceId} AND user_id = ${user.user_id}`;
+        const membership = await getSpaceMember(params.spaceId, user.user_id);
 
         if(!membership) return Response.json({ type: ApiError.MEMBERSHIP_NOT_FOUND }, { status: 404 });
 
@@ -148,11 +154,18 @@ export default new Elysia({ name: "api" })
         return Response.json(space);
     }, {
         authenticate: true,
+        params: z.object({
+            spaceId: z.coerce.number()
+        }),
         body: z.object({
             name: z.string().trim().min(4, "Must be at least 4 characters").max(100, "Cannot be over 100 characters")
         }),
     })
     .post("/message/create", async ({ body, user }) => {
+        const membership = await getSpaceMember(body.spaceId, user.user_id);
+
+        if(!membership) return Response.json({ type: ApiError.NOT_IN_SPACE }, { status: 403 });
+
         const [ message ] = await sql<[DatabaseSchema.Message]>`
             INSERT INTO messages ( space_id, author_id, content, creation_timestamp )
             VALUES ( ${body.space_id}, ${user.user_id}, ${body.content}, ${new Date()} )
