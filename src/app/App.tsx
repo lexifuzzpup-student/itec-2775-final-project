@@ -10,6 +10,7 @@ import { Home } from "./Home"
 import { Login } from "./Login"
 import { Register } from "./Register"
 import { SpaceMessaging } from "./SpaceMessaging"
+import { JoinSpace } from "./JoinSpace"
 
 export function App() {
     const navigate = useNavigate();
@@ -56,6 +57,7 @@ export function App() {
                     }} />
                 } />
                 <Route path="/create-space" element={<CreateSpace user={user.result} session={session} />} />
+                <Route path="/join-space" element={<JoinSpace user={user.result} session={session} />} />
                 <Route path="/space/:spaceId" element={<SpaceMessaging user={user.result} session={session} />} />
             </Routes>
         </SSEProvider>

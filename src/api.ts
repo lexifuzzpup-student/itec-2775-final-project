@@ -151,6 +151,27 @@ export default new Elysia({ name: "api" })
             name: z.string().trim().min(4, "Must be at least 4 characters").max(100, "Cannot be over 100 characters")
         }),
     })
+    .post("/space/join", async ({ body, user }) => {
+        const [ space ] = await sql<[DatabaseSchema.Space]>`
+            SELECT * FROM spaces s
+            JOIN invite_codes i ON i.space_id = s.space_id
+            WHERE i.invite_code = ${body.inviteCode}`;
+        
+        if(!space) return Response.json({ type: ApiError.INVALID_INVITE }, { status: 404 });
+
+        const membership = await getSpaceMember(space.space_id, user.user_id);
+        
+        if(!membership) {
+            await addSpaceMember(space.space_id, user.user_id, true);
+        }
+
+        return Response.json(space);
+    }, {
+        authenticate: true,
+        body: z.object({
+            inviteCode: z.string().trim().length(8, "Must be 8 characters long")
+        }),
+    })
     .group("/space/:spaceId", {
         params: z.object({
             spaceId: z.coerce.number()

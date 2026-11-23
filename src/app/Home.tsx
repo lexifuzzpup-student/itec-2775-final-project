@@ -17,6 +17,7 @@ export function Home({ user, session }: { user?: DatabaseSchema.User, session?: 
                 <p>Hello, {user.username}!</p>
                 <ul>
                     <li><Link to="/create-space">Create a space</Link></li>
+                    <li><Link to="/join-space">Join a space</Link></li>
                 </ul>
 
                 { memberships.result && <>
