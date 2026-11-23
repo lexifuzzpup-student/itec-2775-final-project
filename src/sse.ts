@@ -52,7 +52,7 @@ export default new Elysia({ name: "chat" })
                 });
 
                 keepaliveInterval = setInterval(() => {
-                    controller.enqueue(sse({ event: "keepalive" }));
+                    controller.enqueue({ event: "keepalive" });
                 }, 10_000);
             }
         });
@@ -70,7 +70,7 @@ export default new Elysia({ name: "chat" })
                 if(client) closeClient(user.user_id, client);
                 break;
             } else {
-                yield result.value;
+                yield sse(result.value);
             }
         }
     }, {

@@ -187,10 +187,10 @@ export default new Elysia({ name: "api" })
             author_username: user.username
         } satisfies SSESchema.Message;
 
-        const ssePayload = sse({
+        const ssePayload = {
             event: "message",
             data: payload
-        });
+        } satisfies SSEPayload;
         
         for(const client of clients) {
             client.enqueue(ssePayload);
