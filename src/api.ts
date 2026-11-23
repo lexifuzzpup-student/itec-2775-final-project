@@ -23,6 +23,17 @@ async function createSession(userId: number, minutesUntilExpiration: number) {
     return { token, expiration } as ApiSchema.UnencryptedSession;
 }
 
+function createInviteString() {
+    const validChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-".split("");
+
+    let inviteCode = "";
+    for(let i = 0; i < 8; i++) {
+        inviteCode += validChars[Math.floor(Math.random() * validChars.length)];
+    }
+
+    return inviteCode;
+}
+
 async function addSpaceMember(spaceId: number, userId: number, admin: boolean = false) {
     const [ spaceMember ] = await sql<[ DatabaseSchema.SpaceMember ]>`
         INSERT INTO space_members ( space_id, user_id, is_admin )
@@ -155,6 +166,12 @@ export default new Elysia({ name: "api" })
                 return { membership };
             }
         })
+        .macro("requireAdmin", {
+            requireMembership: true,
+            async resolve({ membership, status }) {
+                if(!membership.is_admin) return status(403, { type: ApiError.INSUFFICIENT_PERMISSIONS });
+            }
+        })
         .get("", async ({ params }) => {
             const [ space ] = await sql<DatabaseSchema.Space[]>`
                 SELECT * FROM spaces
@@ -253,5 +270,15 @@ export default new Elysia({ name: "api" })
             body: z.object({
                 content: z.string().trim().nonempty("Message cannot be empty").max(4000, "Message cannot be more than 4000 characters")
             })
+        })
+        .post("/invite", async ({ params }) => {
+            const [ invite ] = await sql<[DatabaseSchema.InviteCode]>`
+                INSERT INTO invite_codes ( invite_code, space_id )
+                VALUES ( ${createInviteString()}, ${params.spaceId} )
+                RETURNING *`;
+
+            return Response.json(invite);
+        }, {
+            requireAdmin: true
         })
     )

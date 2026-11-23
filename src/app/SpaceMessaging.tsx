@@ -34,6 +34,13 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
         schema: DatabaseSchema.Space
     });
 
+    const membership = useNetworkJsonResource({
+        url: "/api/space/" + spaceId + "/member/" + user?.user_id,
+        authorization: session?.token,
+        schema: ApiSchema.Member,
+        autoFetch: user != null
+    });
+
     const remoteMessages = useNetworkJsonResource({
         url: "/api/space/" + spaceId + "/messages",
         authorization: session?.token,
@@ -47,6 +54,8 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
         }
     }, [ remoteMessages.result ]);
 
+    const [ inviteCodes, setInviteCodes ] = useState(new Array<DatabaseSchema.InviteCode>);
+
     useEffect(() => {
         if(space.error) navigate("/");
     })
@@ -58,6 +67,27 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
     return (
         <div className="modal" style={{ margin: "0.5rem", padding: "0.5rem" }}>
             <h2>{ space.result?.name }</h2>
+            { membership.result?.is_admin && <>
+                <fieldset>
+                    <legend>Admin Controls</legend>
+                    <button onClick={async () => {
+                        const response = await NetworkResource.post("/api/space/" + spaceId + "/invite", {
+                            authorization: session?.token
+                        })
+
+                        if(response.error) {
+                            console.error(response.error);
+                        } else {
+                            const invite = DatabaseSchema.InviteCode.parse(response.content);
+                            
+                            setInviteCodes(inviteCodes => inviteCodes.concat(invite));
+                        }
+                    }}>Create Invite</button>
+                    <ul>
+                        {inviteCodes.map(inviteCode => <li key={inviteCode.invite_code}>{inviteCode.invite_code}</li>)}
+                    </ul>
+                </fieldset>
+            </> }
 
             <ul>
                 { messages.map(message => (
