@@ -10,10 +10,8 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
     const navigate = useNavigate();
     const { spaceId } = useParams();
 
-    const message = useSSE<SSESchema.Message | null>("message", null, {
-        parser: data => SSESchema.Message.parse(JSON.parse(data))
-    });
     const [ messages, setMessages ] = useState(new Array<SSESchema.Message>);
+    const [ members, setMembers ] = useState(new Array<SSESchema.Member>);
 
     const addMessage = useCallback((message: SSESchema.Message) => {
         setMessages(messages => {
@@ -26,7 +24,25 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
         })
     }, []);
 
+    const addMember = useCallback((member: ApiSchema.Member) => {
+        setMembers(members => {
+            const index = members.findIndex(otherMember => otherMember.username > member.username);
+
+            if(index === 0) return [member].concat(members);
+            if(index === -1) return members.concat(member);
+            else return members.toSpliced(index, 0, member);
+        })
+    }, []);
+
+    const message = useSSE<SSESchema.Message | null>("message", null, {
+        parser: data => SSESchema.Message.parse(JSON.parse(data))
+    });
     useEffect(() => { message && addMessage(message) }, [ message ]);
+
+    const addedMember = useSSE<SSESchema.Member | null>("add-member", null, {
+        parser: data => SSESchema.Member.parse(JSON.parse(data))
+    });
+    useEffect(() => { addedMember && addMember(addedMember) }, [ addedMember ]);
 
     const space = useNetworkJsonResource({
         url: "/api/space/" + spaceId,
@@ -38,13 +54,21 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
         url: "/api/space/" + spaceId + "/member/" + user?.user_id,
         authorization: session?.token,
         schema: ApiSchema.Member,
-        autoFetch: user != null
+        autoFetch: space != null && user != null
     });
 
     const remoteMessages = useNetworkJsonResource({
         url: "/api/space/" + spaceId + "/messages",
         authorization: session?.token,
-        schema: ApiSchema.Messages
+        schema: ApiSchema.Messages,
+        autoFetch: space != null
+    });
+
+    const remoteMembers = useNetworkJsonResource({
+        url: "/api/space/" + spaceId + "/members",
+        authorization: session?.token,
+        schema: ApiSchema.Members,
+        autoFetch: space != null
     });
 
     useEffect(() => {
@@ -53,6 +77,13 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
             addMessage(message);
         }
     }, [ remoteMessages.result ]);
+
+    useEffect(() => {
+        if(!remoteMembers.result) return;
+        for(const member of remoteMembers.result!.members) {
+            addMember(member);
+        }
+    }, [ remoteMembers.result ]);
 
     const [ inviteCodes, setInviteCodes ] = useState(new Array<DatabaseSchema.InviteCode>);
 
@@ -88,6 +119,12 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
                     </ul>
                 </fieldset>
             </> }
+
+            <ul>
+                { members.map(member => (
+                    <li key={member.user_id}>{member.username}{member.is_admin ? " (admin)" : ""}</li>
+                )) }
+            </ul>
 
             <ul>
                 { messages.map(message => (

@@ -34,11 +34,26 @@ function createInviteString() {
     return inviteCode;
 }
 
-async function addSpaceMember(spaceId: number, userId: number, admin: boolean = false) {
+async function addSpaceMember(spaceId: number, user: DatabaseSchema.User, admin: boolean = false) {
     const [ spaceMember ] = await sql<[ DatabaseSchema.SpaceMember ]>`
         INSERT INTO space_members ( space_id, user_id, is_admin )
-        VALUES ( ${spaceId}, ${userId}, ${admin} )
+        VALUES ( ${spaceId}, ${user.user_id}, ${admin} )
         RETURNING *`;
+    
+    const members = await sql<DatabaseSchema.SpaceMember[]>`
+        SELECT * FROM space_members
+        WHERE space_id = ${spaceId}`;
+    
+    const clients = getSSEClients(members.map(member => member.user_id));
+    for(const client of clients) {
+        client.enqueue({
+            event: "add-member",
+            data: {
+                ...spaceMember,
+                username: user.username
+            } satisfies SSESchema.Member
+        })
+    }
     
     return spaceMember;
 }
@@ -142,7 +157,7 @@ export default new Elysia({ name: "api" })
             VALUES ( ${body.name} )
             RETURNING *`;
         
-        await addSpaceMember(space.space_id, user.user_id, true);
+        await addSpaceMember(space.space_id, user, true);
 
         return Response.json(space);
     }, {
@@ -162,7 +177,7 @@ export default new Elysia({ name: "api" })
         const membership = await getSpaceMember(space.space_id, user.user_id);
         
         if(!membership) {
-            await addSpaceMember(space.space_id, user.user_id, true);
+            await addSpaceMember(space.space_id, user);
         }
 
         return Response.json(space);
@@ -205,7 +220,7 @@ export default new Elysia({ name: "api" })
             requireMembership: true
         })
         .get("/messages", async ({ params }) => {
-            const messages = await sql<[SSESchema.Message]>`
+            const messages = await sql<SSESchema.Message[]>`
                 SELECT m.*, u.username as author_username
                 FROM messages m
                 JOIN users u ON m.author_id = u.user_id
@@ -224,7 +239,7 @@ export default new Elysia({ name: "api" })
         })
         .get("/member/:userId", async ({ params }) => {
             const [ member ] = await sql<ApiSchema.Member[]>`
-                SELECT u.username, m.is_admin
+                SELECT u.username, m.*
                 FROM space_members m
                 JOIN users u ON m.user_id = u.user_id
                 WHERE m.space_id = ${params.spaceId} AND m.user_id = ${params.userId}`;
@@ -239,20 +254,17 @@ export default new Elysia({ name: "api" })
             })
         })
         .get("/members", async ({ params }) => {
-            const [ member ] = await sql<ApiSchema.Member[]>`
-                SELECT u.username, m.is_admin
+            const members = await sql<ApiSchema.Member[]>`
+                SELECT u.username, m.*
                 FROM space_members m
                 JOIN users u ON m.user_id = u.user_id
-                WHERE m.space_id = ${params.spaceId} AND m.user_id = ${params.userId}`;
+                WHERE m.space_id = ${params.spaceId}`;
 
-            if(!member) return Response.json({ type: ApiError.MEMBERSHIP_NOT_FOUND }, { status: 404 });
-
-            return Response.json(member);
+            return Response.json({
+                members
+            } satisfies ApiSchema.Members);
         }, {
-            requireMembership: true,
-            params: z.object({
-                userId: z.coerce.number()
-            })
+            requireMembership: true
         })
         .post("/message/create", async ({ body, params, user }) => {
             const [ message ] = await sql<[DatabaseSchema.Message]>`

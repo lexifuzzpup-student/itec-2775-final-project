@@ -90,18 +90,20 @@ export namespace ApiSchema {
     });
 
     export type Member = z.infer<typeof Member>;
-    export const Member = z.object({
-        username: z.string(),
-        is_admin: z.boolean()
-    });
+    export const Member = DatabaseSchema.SpaceMember.and(z.object({
+        username: z.string()
+    }));
 
     export type Members = z.infer<typeof Members>;
     export const Members = z.object({
-        sembers: Member.array()
+        members: Member.array()
     });
 }
 
 export namespace SSESchema {
     export type Message = z.infer<typeof Message>;
     export const Message = ApiSchema.Message;
+
+    export type Member = z.infer<typeof Member>;
+    export const Member = ApiSchema.Member;
 }
