@@ -25,21 +25,7 @@ export function App() {
     // it to remount and call the getter for the sse endpoint again, since it
     // accepts a provider for an sse source, rather than just the sse source
     const [ sseSourceNonce, setSSESourceNonce ] = useState(0);
-    const [ sseSource, setSSESource ] = useState<Source>(undefined as unknown as Source);
-
-    useEffect(() => {        
-        const sse = new SSE("/sse", {
-            headers: { "Authorization": session?.token ?? "" },
-            autoReconnect: true,
-            reconnectDelay: 2000
-        });
-        setSSESource(sse);
-
-        return () => {
-            sse.close();
-            setSSESourceNonce(sseSourceNonce + 1);
-        }
-    }, [ session ]);
+    useEffect(() => () => setSSESourceNonce(sseSourceNonce + 1), [ session ]);
 
     return <>
         <nav>
@@ -48,7 +34,13 @@ export function App() {
             <Link to="/login">Login</Link>
         </nav>
         <h1 style={{ width: "100%", textAlign: "center" }}>Chatting Platform{user.result && ` (Logged in as ${user.result?.username})`}</h1>
-        { sseSource && <SSEProvider key={sseSourceNonce} source={() => sseSource!}>
+        <SSEProvider key={sseSourceNonce} source={() => {
+            return new SSE("/sse", {
+                headers: { "Authorization": session?.token ?? "" },
+                autoReconnect: true,
+                reconnectDelay: 2000
+            });
+        }}>
             <Routes>
                 <Route path="/" element={<Home user={user.result} session={session} />} />
                 <Route path="/register" element={
@@ -66,6 +58,6 @@ export function App() {
                 <Route path="/create-space" element={<CreateSpace user={user.result} session={session} />} />
                 <Route path="/space/:spaceId" element={<SpaceMessaging user={user.result} session={session} />} />
             </Routes>
-        </SSEProvider> }
+        </SSEProvider>
     </>
 }
