@@ -24,15 +24,18 @@ async function createSession(userId: number, minutesUntilExpiration: number) {
     return { token, expiration } as ApiSchema.UnencryptedSession;
 }
 
-async function getSpaceMembers(spaceId: number) {
-    const users = await sql<{ user_id: number }[]>`
+async function getSpaceMembers(spaceId: number, admin?: boolean) {
+    const params: any[] = [ spaceId ];
+    if(admin !== undefined) params.push(admin);
+
+    const users = await sql.unsafe<{ user_id: number }[]>(`
         SELECT user_id
         FROM users u
         WHERE EXISTS (
             SELECT 1
             FROM space_members m
-            WHERE m.user_id = u.user_id AND m.space_id = ${spaceId}
-        )`;
+            WHERE m.user_id = u.user_id AND m.space_id = $1 ${admin !== undefined ? "AND m.is_admin = $2" : ""}
+        )`, params);
     
     return users.map(user => user.user_id);
 }
@@ -347,6 +350,16 @@ export default new Elysia({ name: "api" })
                 INSERT INTO invite_codes ( invite_code, space_id )
                 VALUES ( ${createInviteString()}, ${params.spaceId} )
                 RETURNING *`;
+            
+            const admins = await getSpaceMembers(params.spaceId, true);
+            const clients = getSSEClients(admins);
+
+            for(const client of clients) {
+                client.enqueue({
+                    event: SSEEvent.CREATE_INVITE,
+                    data: invite
+                })
+            }
 
             return Response.json(invite);
         }, {
@@ -370,6 +383,16 @@ export default new Elysia({ name: "api" })
                 RETURNING *`;
 
             if(!invite) return Response.json({ type: ApiError.INVALID_INVITE }, { status: 404 });
+            
+            const admins = await getSpaceMembers(params.spaceId, true);
+            const clients = getSSEClients(admins);
+
+            for(const client of clients) {
+                client.enqueue({
+                    event: SSEEvent.REVOKE_INVITE,
+                    data: invite
+                })
+            }
             
             return Response.json({ success: true });
         }, {

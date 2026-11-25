@@ -125,10 +125,6 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
 
                         if(response.error) {
                             console.error(response.error);
-                        } else {
-                            const invite = DatabaseSchema.InviteCode.parse(response.content);
-                            
-                            setInviteCodes(inviteCodes => inviteCodes.concat(invite));
                         }
                     }}>Create Invite</button>
                     <ul>
@@ -142,13 +138,6 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
 
                                     if(response.error) {
                                         console.error(response.error);
-                                    } else {                                
-                                        setInviteCodes(inviteCodes => {
-                                            const index = inviteCodes.findIndex(invite => invite.invite_code == inviteCode.invite_code);
-                                            if(index === -1) return inviteCodes;
-
-                                            return inviteCodes.toSpliced(index, 1);
-                                        });
                                     }
                                 }}>X</button>
                             </li>
