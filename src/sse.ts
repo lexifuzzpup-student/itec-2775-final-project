@@ -1,5 +1,6 @@
 import Elysia, { sse, type SSEPayload } from "elysia";
 import { authenticateMacro } from "./macro";
+import { SSEEvent } from "./sseEvents";
 
 type SSEClient = ReadableStreamDefaultController<SSEPayload>;
 
@@ -51,10 +52,10 @@ export default new Elysia({ name: "chat" })
                     if(client) closeClient(user.user_id, client);
                 });
 
-                controller.enqueue({ event: "open" })
+                controller.enqueue({ event: SSEEvent.OPEN })
 
                 keepaliveInterval = setInterval(() => {
-                    controller.enqueue({ event: "keepalive" });
+                    controller.enqueue({ event: SSEEvent.KEEPALIVE });
                 }, 10_000);
             }
         });

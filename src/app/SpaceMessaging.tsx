@@ -1,63 +1,17 @@
 import { ApiError } from "@/errors";
 import { ApiSchema, DatabaseSchema, SSESchema } from "@/schema";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useSSE } from "react-hooks-sse";
+import { SSEEvent } from "@/sseEvents";
+import { useEffect, useMemo, useState } from "react";
 import { FormField, FormSubmit, useFormData } from "react-lean-forms";
 import { useNavigate, useParams } from "react-router-dom";
 import { NetworkResource, useNetworkJsonResource } from "react-zod-networking";
+import { SortedArrayInserter } from "./arrayInserter";
+import { useSSECRUD } from "./hook/sseCRUD";
+import { jsonSSE, waitForNetworkResource } from "./syncUtils";
 
 export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, session?: ApiSchema.UnencryptedSession }) {
     const navigate = useNavigate();
     const { spaceId } = useParams();
-
-    const [ messages, setMessages ] = useState(new Array<SSESchema.Message>);
-    const [ members, setMembers ] = useState(new Array<SSESchema.Member>);
-    const [ inviteCodes, setInviteCodes ] = useState(new Array<DatabaseSchema.InviteCode>);
-
-    const addMessage = useCallback((message: SSESchema.Message) => {
-        setMessages(messages => {
-            const index = messages.findIndex(otherMessage =>
-                otherMessage.creation_timestamp.getTime() > message.creation_timestamp.getTime());
-
-            if(index === 0) return [message].concat(messages);
-            if(index === -1) return messages.concat(message);
-            else return messages.toSpliced(index, 0, message);
-        })
-    }, []);
-
-    const addMember = useCallback((member: ApiSchema.Member) => {
-        setMembers(members => {
-            const index = members.findIndex(otherMember => otherMember.username > member.username);
-
-            if(index === 0) return [member].concat(members);
-            if(index === -1) return members.concat(member);
-            else return members.toSpliced(index, 0, member);
-        })
-    }, []);
-
-    const removeMember = useCallback((member: ApiSchema.Member) => {
-        setMembers(members => {
-            const index = members.findIndex(otherMember => otherMember.user_id === member.user_id);
-            
-            if(index === -1) return members;
-            return members.toSpliced(index, 1);
-        })
-    }, []);
-
-    const message = useSSE<SSESchema.Message | null>("message", null, {
-        parser: data => SSESchema.Message.parse(JSON.parse(data))
-    });
-    useEffect(() => { message && message.space_id === space.result?.space_id && addMessage(message) }, [ message ]);
-
-    const addedMember = useSSE<SSESchema.Member | null>("add-member", null, {
-        parser: data => SSESchema.Member.parse(JSON.parse(data))
-    });
-    useEffect(() => { addedMember && addedMember.space_id === space.result?.space_id && addMember(addedMember) }, [ addedMember ]);
-
-    const removedMember = useSSE<SSESchema.Member | null>("remove-member", null, {
-        parser: data => SSESchema.Member.parse(JSON.parse(data))
-    });
-    useEffect(() => { removedMember && removedMember.space_id === space.result?.space_id && removeMember(removedMember) }, [ removedMember ]);
 
     const space = useNetworkJsonResource({
         url: "/api/space/" + spaceId,
@@ -71,48 +25,84 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
         schema: ApiSchema.Member,
         autoFetch: space != null && user != null
     });
+    
 
-    const remoteMessages = useNetworkJsonResource({
+    const [ messages, setMessages ] = useState(new Array<SSESchema.Message>);
+
+    const messageCRUD = useSSECRUD({
+        set: setMessages,
+        inserter: useMemo(() => new SortedArrayInserter<SSESchema.Message>({
+            isSortedAfter: (a, b) => a.creation_timestamp.getTime() > b.creation_timestamp.getTime(),
+            isEqual: (a, b) => a.message_id === b.message_id,
+        }), []),
+        add: jsonSSE(SSEEvent.CREATE_MESSAGE, SSESchema.Message),
+        remove: jsonSSE(SSEEvent.DELETE_MESSAGE, SSESchema.Message),
+        filter: message => message.space_id === space.result?.space_id
+    });
+
+    waitForNetworkResource({
         url: "/api/space/" + spaceId + "/messages",
         authorization: session?.token,
         schema: ApiSchema.Messages,
         autoFetch: space != null
+    }, result => {
+        for(const message of result.messages) {
+            messageCRUD.add(message);
+        }
     });
 
-    useEffect(() => {
-        if(!remoteMessages.result) return;
-        for(const message of remoteMessages.result!.messages) {
-            addMessage(message);
-        }
-    }, [ remoteMessages.result ]);
+    const [ members, setMembers ] = useState(new Array<SSESchema.Member>);
 
-    const remoteMembers = useNetworkJsonResource({
+    const memberCRUD = useSSECRUD({
+        set: setMembers,
+        inserter: useMemo(() => new SortedArrayInserter<SSESchema.Member>({
+            isSortedAfter: (a, b) => a.username > b.username,
+            isEqual: (a, b) => a.user_id === b.user_id,
+        }), []),
+        add: jsonSSE(SSEEvent.ADD_MEMBER, SSESchema.Member),
+        remove: jsonSSE(SSEEvent.REMOVE_MEMBER, SSESchema.Member),
+        postRemove: member => {
+            // kicked from the server
+            if(member.user_id === user?.user_id) {
+                navigate("/");
+            }
+        },
+        filter: member => member.space_id === space.result?.space_id,
+    });
+    waitForNetworkResource({
         url: "/api/space/" + spaceId + "/members",
         authorization: session?.token,
         schema: ApiSchema.Members,
         autoFetch: space != null
+    }, result => {
+        for(const member of result.members) {
+            memberCRUD.add(member);
+        }
     });
 
-    useEffect(() => {
-        if(!remoteMembers.result) return;
-        for(const member of remoteMembers.result!.members) {
-            addMember(member);
-        }
-    }, [ remoteMembers.result ]);
+    const [ inviteCodes, setInviteCodes ] = useState(new Array<DatabaseSchema.InviteCode>);
 
-    const remoteInviteCodes = useNetworkJsonResource({
+    const inviteCodeCRUD = useSSECRUD({
+        set: setInviteCodes,
+        inserter: useMemo(() => new SortedArrayInserter<DatabaseSchema.InviteCode>({
+            isSortedAfter: (a, b) => a.invite_code > b.invite_code,
+            isEqual: (a, b) => a.invite_code === b.invite_code,
+        }), []),
+        add: jsonSSE(SSEEvent.CREATE_INVITE, DatabaseSchema.InviteCode),
+        remove: jsonSSE(SSEEvent.REVOKE_INVITE, DatabaseSchema.InviteCode),
+        filter: inviteCode => inviteCode.space_id === space.result?.space_id,
+    });
+
+    waitForNetworkResource({
         url: "/api/space/" + spaceId + "/invites",
         authorization: session?.token,
         schema: ApiSchema.Invites,
         autoFetch: space != null && membership.result?.is_admin
-    });
-
-    useEffect(() => {
-        if(!remoteInviteCodes.result) return;
-        for(const inviteCode of remoteInviteCodes.result!.invites) {
-            setInviteCodes(invites => invites.concat(inviteCode));
+    }, result => {
+        for(const inviteCode of result.invites) {
+            inviteCodeCRUD.add(inviteCode);
         }
-    }, [ remoteInviteCodes.result ]);
+    });
 
     useEffect(() => {
         if(space.error) navigate("/");
@@ -179,8 +169,6 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
 
                                 if(response.error) {
                                     console.error(response.error);
-                                } else {
-                                    removeMember(member);
                                 }
                             }}>X</button>
                         )}

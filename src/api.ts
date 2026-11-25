@@ -6,6 +6,7 @@ import { ApiError } from "./errors";
 import { authenticateMacro } from "./macro";
 import { DatabaseSchema, SSESchema, type ApiSchema } from "./schema";
 import { getSSEClients } from "./sse";
+import { SSEEvent } from "./sseEvents";
 
 async function createSession(userId: number, minutesUntilExpiration: number) {
     const expiration = new Date();
@@ -21,6 +22,19 @@ async function createSession(userId: number, minutesUntilExpiration: number) {
         RETURNING *`;
 
     return { token, expiration } as ApiSchema.UnencryptedSession;
+}
+
+async function getSpaceMembers(spaceId: number) {
+    const users = await sql<{ user_id: number }[]>`
+        SELECT user_id
+        FROM users u
+        WHERE EXISTS (
+            SELECT 1
+            FROM space_members m
+            WHERE m.user_id = u.user_id AND m.space_id = ${spaceId}
+        )`;
+    
+    return users.map(user => user.user_id);
 }
 
 function createInviteString() {
@@ -40,14 +54,12 @@ async function addSpaceMember(spaceId: number, user: DatabaseSchema.User, admin:
         VALUES ( ${spaceId}, ${user.user_id}, ${admin} )
         RETURNING *`;
     
-    const members = await sql<DatabaseSchema.SpaceMember[]>`
-        SELECT * FROM space_members
-        WHERE space_id = ${spaceId}`;
-    
-    const clients = getSSEClients(members.map(member => member.user_id));
+    const members = await getSpaceMembers(spaceId);
+    const clients = getSSEClients(members);
+
     for(const client of clients) {
         client.enqueue({
-            event: "add-member",
+            event: SSEEvent.ADD_MEMBER,
             data: {
                 ...spaceMember,
                 username: user.username
@@ -266,13 +278,32 @@ export default new Elysia({ name: "api" })
         }, {
             requireMembership: true
         })
-        .delete("/member/:userId", async ({ params }) => {
-            const [ membership ] = await sql<DatabaseSchema.InviteCode[]>`
+        .delete("/member/:userId", async ({ params, user }) => {
+            const [ membership ] = await sql<DatabaseSchema.SpaceMember[]>`
                 DELETE FROM space_members
                 WHERE space_id = ${params.spaceId} AND user_id = ${params.userId}
                 RETURNING *`;
 
             if(!membership) return Response.json({ type: ApiError.MEMBERSHIP_NOT_FOUND }, { status: 404 });
+
+            const [ membershipUser ] = await sql<[DatabaseSchema.User]>`
+                SELECT * FROM users
+                WHERE user_id = ${membership.user_id}`;
+
+            const users = await getSpaceMembers(params.spaceId);
+            const clients = getSSEClients(users.concat([ params.userId ]));
+
+            for(const client of clients) {
+                client.enqueue({
+                    event: SSEEvent.REMOVE_MEMBER,
+                    data: {
+                        is_admin: membership.is_admin,
+                        space_id: membership.space_id,
+                        user_id: membership.user_id,
+                        username: membershipUser.username
+                    } satisfies SSESchema.Member
+                })
+            }
             
             return Response.json({ success: true });
         }, {
@@ -287,16 +318,8 @@ export default new Elysia({ name: "api" })
                 VALUES ( ${params.spaceId}, ${user.user_id}, ${body.content}, ${new Date()} )
                 RETURNING *`;
             
-            const users = await sql<{ user_id: number }[]>`
-                SELECT user_id
-                FROM users u
-                WHERE EXISTS (
-                    SELECT 1
-                    FROM space_members m
-                    WHERE m.user_id = u.user_id AND m.space_id = ${params.spaceId}
-                )`;
-            
-            const clients = getSSEClients(users.values().map(user => user.user_id));
+            const users = await getSpaceMembers(params.spaceId);
+            const clients = getSSEClients(users);
 
             const payload = {
                 ...message,
@@ -304,7 +327,7 @@ export default new Elysia({ name: "api" })
             } satisfies SSESchema.Message;
 
             const ssePayload = {
-                event: "message",
+                event: SSEEvent.CREATE_MESSAGE,
                 data: payload
             } satisfies SSEPayload;
             
