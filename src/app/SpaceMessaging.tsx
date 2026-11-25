@@ -1,13 +1,110 @@
-import { ApiError } from "@/errors";
+import "./messaging.css";
 import { ApiSchema, DatabaseSchema, SSESchema } from "@/schema";
 import { SSEEvent } from "@/sseEvents";
 import { useEffect, useMemo, useState } from "react";
-import { FormField, FormSubmit, useFormData } from "react-lean-forms";
 import { useNavigate, useParams } from "react-router-dom";
 import { NetworkResource, useNetworkJsonResource } from "react-zod-networking";
 import { SortedArrayInserter } from "./arrayInserter";
-import { useSSECRUD } from "./hook/sseCRUD";
+import { useSSECRUD, type SSECRUDHook } from "./hook/sseCRUD";
 import { jsonSSE, waitForNetworkResource } from "./syncUtils";
+
+function MessageForm({ onSendMessage }: { onSendMessage: (content: string) => Promise<boolean> }) {
+    const [ typedMessage, setTypedMessage ] = useState("");
+
+    return <form className="message-form" onSubmit={async event => {
+        event.preventDefault();
+        const success = await onSendMessage(typedMessage);
+        
+        if(success) {
+            setTypedMessage("");
+        }
+    }} >
+        <input type="text" value={typedMessage} onChange={event => setTypedMessage(event.target.value)} />
+    </form>
+}
+
+function MemberList({ space, membership, session, members, crud }: { space: DatabaseSchema.Space, membership: ApiSchema.Member, session: ApiSchema.UnencryptedSession   , members: SSESchema.Member[], crud: SSECRUDHook<SSESchema.Member> }) {
+    return <ul>
+        { members.map(member => (
+            <li key={member.user_id}>
+                <span>{member.username}{member.is_admin ? " (admin)" : ""}</span>
+                { membership.is_admin && !member.is_admin && (
+                    <button onClick={async () => {
+                        const response = await NetworkResource.del("/api/space/" + space.space_id + "/member/" + member.user_id, {
+                            authorization: session?.token
+                        })
+
+                        if(response.error) {
+                            console.error(response.error);
+                        }
+                    }}>X</button>
+                )}
+            </li>
+        )) }
+    </ul>
+}
+
+function AdminControls({ space, session }: { space: DatabaseSchema.Space, session: ApiSchema.UnencryptedSession }) {
+    const [ inviteCodes, setInviteCodes ] = useState(new Array<DatabaseSchema.InviteCode>);
+
+    const inviteCodeCRUD = useSSECRUD({
+        set: setInviteCodes,
+        inserter: useMemo(() => new SortedArrayInserter<DatabaseSchema.InviteCode>({
+            isSortedAfter: (a, b) => a.invite_code > b.invite_code,
+            isEqual: (a, b) => a.invite_code === b.invite_code,
+        }), []),
+        add: jsonSSE(SSEEvent.CREATE_INVITE, DatabaseSchema.InviteCode),
+        remove: jsonSSE(SSEEvent.REVOKE_INVITE, DatabaseSchema.InviteCode),
+        filter: inviteCode => inviteCode.space_id === space.space_id,
+    });
+
+    waitForNetworkResource({
+        url: "/api/space/" + space.space_id + "/invites",
+        authorization: session?.token,
+        schema: ApiSchema.Invites
+    }, result => {
+        for(const inviteCode of result.invites) {
+            inviteCodeCRUD.add(inviteCode);
+        }
+    });
+
+    return <fieldset>
+        <legend>Admin Controls</legend>
+        <button onClick={async () => {
+            const response = await NetworkResource.post("/api/space/" + space.space_id + "/invite", {
+                authorization: session.token
+            })
+
+            if(response.error) {
+                console.error(response.error);
+            }
+        }}>Create Invite</button>
+        <ul>
+            { inviteCodes.map(inviteCode => (
+                <li key={inviteCode.invite_code}>
+                    <span>{inviteCode.invite_code}</span>{" "}
+                    <button onClick={async () => {
+                        const response = await NetworkResource.del("/api/space/" + space.space_id + "/invite/" + inviteCode.invite_code, {
+                            authorization: session.token
+                        })
+
+                        if(response.error) {
+                            console.error(response.error);
+                        }
+                    }}>X</button>
+                </li>
+            ) ) }
+        </ul>
+    </fieldset>
+}
+
+function MessageList({ messages }: { messages: SSESchema.Message[] }) {
+    return <ul>
+        { messages.map(message => (
+            <li key={message.message_id}>&lt;{message.author_username}&gt; {message.content}</li>
+        )) }
+    </ul>
+}
 
 export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, session?: ApiSchema.UnencryptedSession }) {
     const navigate = useNavigate();
@@ -80,104 +177,33 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
         }
     });
 
-    const [ inviteCodes, setInviteCodes ] = useState(new Array<DatabaseSchema.InviteCode>);
-
-    const inviteCodeCRUD = useSSECRUD({
-        set: setInviteCodes,
-        inserter: useMemo(() => new SortedArrayInserter<DatabaseSchema.InviteCode>({
-            isSortedAfter: (a, b) => a.invite_code > b.invite_code,
-            isEqual: (a, b) => a.invite_code === b.invite_code,
-        }), []),
-        add: jsonSSE(SSEEvent.CREATE_INVITE, DatabaseSchema.InviteCode),
-        remove: jsonSSE(SSEEvent.REVOKE_INVITE, DatabaseSchema.InviteCode),
-        filter: inviteCode => inviteCode.space_id === space.result?.space_id,
-    });
-
-    waitForNetworkResource({
-        url: "/api/space/" + spaceId + "/invites",
-        authorization: session?.token,
-        schema: ApiSchema.Invites,
-        autoFetch: space != null && membership.result?.is_admin
-    }, result => {
-        for(const inviteCode of result.invites) {
-            inviteCodeCRUD.add(inviteCode);
-        }
-    });
-
     useEffect(() => {
         if(space.error) navigate("/");
-    })
-
-    const messageForm = useFormData({
-        content: ""
     })
 
     return (
         <div className="modal" style={{ margin: "0.5rem", padding: "0.5rem" }}>
             <h2>{ space.result?.name }</h2>
-            { membership.result?.is_admin && <>
-                <fieldset>
-                    <legend>Admin Controls</legend>
-                    <button onClick={async () => {
-                        const response = await NetworkResource.post("/api/space/" + spaceId + "/invite", {
-                            authorization: session?.token
-                        })
+            {
+                space.result && session && membership.result?.is_admin &&
+                <AdminControls space={space.result} session={session} />
+            }
 
-                        if(response.error) {
-                            console.error(response.error);
-                        }
-                    }}>Create Invite</button>
-                    <ul>
-                        { inviteCodes.map(inviteCode => (
-                            <li key={inviteCode.invite_code}>
-                                <span>{inviteCode.invite_code}</span>{" "}
-                                <button onClick={async () => {
-                                    const response = await NetworkResource.del("/api/space/" + spaceId + "/invite/" + inviteCode.invite_code, {
-                                        authorization: session?.token
-                                    })
+            {
+                space.result && membership.result && session &&
+                <MemberList space={space.result} membership={membership.result} session={session} members={members} crud={memberCRUD} />
+            }
 
-                                    if(response.error) {
-                                        console.error(response.error);
-                                    }
-                                }}>X</button>
-                            </li>
-                        ) ) }
-                    </ul>
-                </fieldset>
-            </> }
+            {
+                <MessageList messages={messages} />
+            }
 
-            <ul>
-                { members.map(member => (
-                    <li key={member.user_id}>
-                        <span>{member.username}{member.is_admin ? " (admin)" : ""}</span>
-                        { membership.result?.is_admin && !member.is_admin && (
-                            <button onClick={async () => {
-                                const response = await NetworkResource.del("/api/space/" + spaceId + "/member/" + member.user_id, {
-                                    authorization: session?.token
-                                })
-
-                                if(response.error) {
-                                    console.error(response.error);
-                                }
-                            }}>X</button>
-                        )}
-                    </li>
-                )) }
-            </ul>
-
-            <ul>
-                { messages.map(message => (
-                    <li key={message.message_id}>&lt;{message.author_username}&gt; {message.content}</li>
-                )) }
-            </ul>
-
-            <form onSubmit={async event => {
-                event.preventDefault();
-                if(!space.result) return;
+            <MessageForm onSendMessage={async typedMessage => {
+                if(!space.result) return false;
 
                 const response = await NetworkResource.post("/api/space/" + space.result.space_id + "/message/create", {
                     data: {
-                        content: messageForm.fields.content.value
+                        content: typedMessage
                     },
                     authorization: session?.token
                 });
@@ -185,18 +211,12 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
                 if(response.error) {
                     const { type, error } = response.error;
 
-                    if(type === ApiError.VALIDATION) {
-                        messageForm.getField(error.path[0])?.setError(error.message ?? "Error");
-                    } else {
-                        console.error(error);
-                    }
+                    console.error(error);
+                    return false;
                 } else {
-                    messageForm.resetFields();
+                    return true;
                 }
-            }} >
-                <FormField displayName="Message" type="text" field={messageForm.fields.content} />
-                <FormSubmit />
-            </form>
+            }} />
         </div>
     )
 }
