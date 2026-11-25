@@ -89,6 +89,22 @@ export default new Elysia({ name: "api" })
     })
     .use(authenticateMacro)
     .post("/register", async ({ body }) => {
+        if(body.email == "") body.email = null;
+
+        const [ existingUser ] = await sql<DatabaseSchema.User[]>`
+            SELECT * FROM users
+            WHERE username = ${body.username}`;
+
+        if(existingUser) return Response.json({ type: ApiError.USERNAME_TAKEN }, { status: 409 });
+        
+        if(body.email != null) {
+            const [ existingLogin ] = await sql<DatabaseSchema.Login[]>`
+                SELECT * FROM logins
+                WHERE email = ${body.email}`;
+
+            if(existingLogin) return Response.json({ type: ApiError.EMAIL_TAKEN }, { status: 409 });
+        }
+
         const [ userRecord ] = await sql<[DatabaseSchema.User]>`
             INSERT INTO users ( username )
             VALUES ( ${body.username} )
@@ -98,14 +114,14 @@ export default new Elysia({ name: "api" })
 
         await sql`
             INSERT INTO logins ( user_id, email, password )
-            VALUES ( ${userRecord.user_id}, ${body.email ?? null}, ${hashedPassword} )`;
+            VALUES ( ${userRecord.user_id}, ${body.email}, ${hashedPassword} )`;
 
         const session = await createSession(userRecord.user_id, 60 * 24);
         return Response.json(session);
     }, {
         body: z.object({
             username: z.string().trim().min(4, "Must be at least 4 characters").max(50, "Cannot be over 50 characters"),
-            email: z.email("Must be a valid email").or(z.literal("")).optional(),
+            email: z.email("Must be a valid email").or(z.literal("")).nullable(),
             password: z.string().trim().min(4, "Must be at least 4 characters"),
             passwordConfirm: z.string().trim().min(4, "Must be at least 4 characters"),
         })

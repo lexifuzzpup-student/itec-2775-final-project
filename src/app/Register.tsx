@@ -25,6 +25,10 @@ export function Register({ onRegistered }: { onRegistered: (session: ApiSchema.U
 
                     if(type === ApiError.VALIDATION) {
                         form.getField(error.path[0])?.setError(error.message ?? "Error");
+                    } else if(type === ApiError.USERNAME_TAKEN) {
+                        form.fields.username.setError("Username taken");
+                    } else if(type === ApiError.EMAIL_TAKEN) {
+                        form.fields.email.setError("Email taken");
                     } else {
                         console.error(response);
                     }
