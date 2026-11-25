@@ -18,6 +18,11 @@ export function Register({ onRegistered }: { onRegistered: (session: ApiSchema.U
                 form.clearErrors();
                 const data = form.toJson();
 
+                if(data.password != data.passwordConfirm) {
+                    form.fields.passwordConfirm.setError("Passwords do not match");
+                    return;
+                }
+
                 const response = await NetworkResource.post("/api/register", { data });
 
                 if(response.error) {

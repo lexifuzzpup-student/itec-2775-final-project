@@ -122,8 +122,7 @@ export default new Elysia({ name: "api" })
         body: z.object({
             username: z.string().trim().min(4, "Must be at least 4 characters").max(50, "Cannot be over 50 characters"),
             email: z.email("Must be a valid email").or(z.literal("")).nullable(),
-            password: z.string().trim().min(4, "Must be at least 4 characters"),
-            passwordConfirm: z.string().trim().min(4, "Must be at least 4 characters"),
+            password: z.string().trim().min(4, "Must be at least 4 characters")
         })
     })
     .post("/login", async ({ body }) => {
