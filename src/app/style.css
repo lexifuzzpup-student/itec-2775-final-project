@@ -1,0 +1,113 @@
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+@import url('./theme.css');
+
+html, body {
+    margin: 0;
+}
+
+html {
+    background: var(--color-background-1);
+    color: var(--color-text-1);
+}
+body {
+    font: 1rem "Chakra Petch", sans-serif;
+}
+
+nav {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    background: #000;
+    gap: 0.25rem;
+    padding: 0 0.25rem;
+    box-sizing: border-box;
+
+    a {
+        padding: 0.25rem 0.5rem;
+        
+        border: 2px solid var(--color-primary-2);
+        background: var(--color-primary-1);
+        color: var(--color-text-1);
+    }
+}
+
+.modal {
+    display: flex;
+    flex-direction: column;
+    
+    width: 100%;
+    padding: 1rem;
+    box-sizing: border-box;
+}
+
+.action-list {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    gap: 1rem;
+
+    & > .action {
+        flex-grow: 1;
+        padding: 0.25rem 0.5rem;
+
+        border: 2px solid var(--color-primary-2);
+        background: var(--color-primary-1);
+        color: var(--color-text-1);
+
+        text-align: center;
+    }
+}
+
+.space-list {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 0.5rem;
+
+    & > .space {
+        padding: 0.25rem 0.5rem;
+        
+        border: 2px solid var(--color-secondary-2);
+        background: var(--color-secondary-1);
+        color: var(--color-text-1);
+    }
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+
+    margin: 1rem;
+    padding: 1rem;
+    background: var(--color-primary-2);
+    border: 2px solid var(--color-primary-1);
+
+    align-self: center;
+    width: 50%;
+
+    & > .form-field {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+    }
+
+    & > input[type="submit"] {
+        width: 50%;
+    }
+}
+
+input {
+    padding: 0.25rem 0.5rem;
+
+    background: var(--color-background-1);
+    border: 2px solid var(--color-primary-1);
+    color: var(--color-text-1);
+    font: inherit;
+
+    border-radius: 0;
+}
+input[type="submit"] {
+    cursor: pointer;
+}

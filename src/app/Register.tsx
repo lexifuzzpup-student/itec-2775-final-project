@@ -11,7 +11,7 @@ export function Register({ onRegistered }: { onRegistered: (session: ApiSchema.U
         passwordConfirm: ""
     });
 
-    return <>
+    return <div className="modal">
         <form
             onSubmit={async e => {
                 e.preventDefault();
@@ -42,5 +42,5 @@ export function Register({ onRegistered }: { onRegistered: (session: ApiSchema.U
             <FormField type="text" displayName="Confirm Password" field={form.fields.passwordConfirm} required />
             <FormSubmit text="Register" />
         </form>
-    </>
+    </div>
 }

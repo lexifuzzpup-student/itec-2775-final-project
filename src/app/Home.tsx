@@ -10,25 +10,22 @@ export function Home({ user, session }: { user?: DatabaseSchema.User, session?: 
         autoFetch: session != null
     });
 
-    return (
-        <div className="modal" style={{ margin: "0.5rem", padding: "0.5rem" }}>
-            <p>Home page</p>
-            { user && <>
-                <p>Hello, {user.username}!</p>
-                <ul>
-                    <li><Link to="/create-space">Create a space</Link></li>
-                    <li><Link to="/join-space">Join a space</Link></li>
-                </ul>
+    return <div className="modal">
+        { user && <>
+            <p>Hello, {user.username}!</p>
+            <div className="action-list">
+                <Link to="/create-space" className="action">Create a space</Link>
+                <Link to="/join-space" className="action">Join a space</Link>
+            </div>
 
-                { memberships.result && <>
-                    <p>Open a space</p>
-                    <ul>
-                        { memberships.result.spaces.map(
-                            space => <li key={space.space_id}> <Link to={"/space/" + space.space_id}>{space.name}</Link> </li>
-                        ) }
-                    </ul>
-                </> }
+            { memberships.result && <>
+                <p>Open a space</p>
+                <div className="space-list">
+                    { memberships.result.spaces.map(
+                        space => <Link key={space.space_id} className="space" to={"/space/" + space.space_id}>{space.name}</Link>
+                    ) }
+                </div>
             </> }
-        </div>
-    )
+        </> }
+    </div>
 }

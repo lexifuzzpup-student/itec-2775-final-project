@@ -9,7 +9,7 @@ export function Login({ onLoggedIn }: { onLoggedIn: (session: ApiSchema.Unencryp
         password: ""
     });
 
-    return <>
+    return <div className="modal">
         <form
             onSubmit={async e => {
                 e.preventDefault();
@@ -44,5 +44,5 @@ export function Login({ onLoggedIn }: { onLoggedIn: (session: ApiSchema.Unencryp
             <FormField type="text" displayName="Password" field={form.fields.password} required />
             <FormSubmit text="Login" />
         </form>
-    </>
+    </div>
 }

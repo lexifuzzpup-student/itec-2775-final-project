@@ -34,7 +34,6 @@ export function App() {
             <Link to="/register">Register</Link>
             <Link to="/login">Login</Link>
         </nav>
-        <h1 style={{ width: "100%", textAlign: "center" }}>Chatting Platform{user.result && ` (Logged in as ${user.result?.username})`}</h1>
         <SSEProvider key={sseSourceNonce} source={() => {
             return new SSE("/sse", {
                 headers: { "Authorization": session?.token ?? "" },
