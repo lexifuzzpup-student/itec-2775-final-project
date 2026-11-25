@@ -1,0 +1,82 @@
+.space-messaging {
+    display: grid;
+    grid-template-rows: max-content max-content 1fr max-content;
+    grid-template-columns: 1fr 16rem;
+    width: 100%;
+    height: 100%;
+
+    overflow: hidden;
+
+    .space-header {
+        width: 100%;
+        height: 100%;
+        box-sizing: border-box;
+        grid-area: 1 / 1 / 2 / 2;
+        padding: 0.5rem 1rem;
+
+        h1 {
+            margin: 0;
+        }
+    }
+
+    .admin-controls {
+        width: 100%;
+        height: 100%;
+        box-sizing: border-box;
+        grid-area: 1 / 2 / 3 / 3;
+        display: flex;
+        flex-direction: column;
+
+        h2 {
+            margin: 0;
+            align-items: center;
+            text-align: center;
+        }
+
+        .invite-list {
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+
+            margin: 0;
+            padding: 0.5rem;
+            list-style: none;
+        }
+    }
+
+    .message-list {
+        width: 100%;
+        height: 100%;
+        box-sizing: border-box;
+        grid-area: 2 / 1 / 4 / 2;
+        overflow-y: auto;
+
+        margin: 0;
+        padding: 0.5rem;
+        list-style: none;
+    }
+
+    .member-list {
+        width: 100%;
+        height: 100%;
+        box-sizing: border-box;
+        grid-area: 3 / 2 / 5 / 3;
+
+        margin: 0;
+        padding: 0.5rem;
+        list-style: none;
+    }
+
+    .message-form {
+        display: grid;
+        grid-template-rows: max-content;
+
+        width: 100%;
+        height: 100%;
+        grid-area: 4 / 1 / 5 / 2;
+        padding: 0 1rem 1rem 1rem;
+        
+        box-sizing: border-box;
+        border: none;
+    }
+}

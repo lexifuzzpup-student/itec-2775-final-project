@@ -7,6 +7,7 @@ import { NetworkResource, useNetworkJsonResource } from "react-zod-networking";
 import { SortedArrayInserter } from "./arrayInserter";
 import { useSSECRUD, type SSECRUDHook } from "./hook/sseCRUD";
 import { jsonSSE, waitForNetworkResource } from "./syncUtils";
+import { useStickToBottom } from "use-stick-to-bottom";
 
 function MessageForm({ onSendMessage }: { onSendMessage: (content: string) => Promise<boolean> }) {
     const [ typedMessage, setTypedMessage ] = useState("");
@@ -23,22 +24,12 @@ function MessageForm({ onSendMessage }: { onSendMessage: (content: string) => Pr
     </form>
 }
 
-function MemberList({ space, membership, session, members, crud }: { space: DatabaseSchema.Space, membership: ApiSchema.Member, session: ApiSchema.UnencryptedSession   , members: SSESchema.Member[], crud: SSECRUDHook<SSESchema.Member> }) {
-    return <ul>
+function MemberList({ onKickMember, admin, members }: { onKickMember: (member: SSESchema.Member) => void, admin: boolean, members: SSESchema.Member[] }) {
+    return <ul className="member-list">
         { members.map(member => (
             <li key={member.user_id}>
                 <span>{member.username}{member.is_admin ? " (admin)" : ""}</span>
-                { membership.is_admin && !member.is_admin && (
-                    <button onClick={async () => {
-                        const response = await NetworkResource.del("/api/space/" + space.space_id + "/member/" + member.user_id, {
-                            authorization: session?.token
-                        })
-
-                        if(response.error) {
-                            console.error(response.error);
-                        }
-                    }}>X</button>
-                )}
+                { admin && !member.is_admin && <button onClick={() => onKickMember(member)}>X</button> }
             </li>
         )) }
     </ul>
@@ -68,18 +59,9 @@ function AdminControls({ space, session }: { space: DatabaseSchema.Space, sessio
         }
     });
 
-    return <fieldset>
-        <legend>Admin Controls</legend>
-        <button onClick={async () => {
-            const response = await NetworkResource.post("/api/space/" + space.space_id + "/invite", {
-                authorization: session.token
-            })
-
-            if(response.error) {
-                console.error(response.error);
-            }
-        }}>Create Invite</button>
-        <ul>
+    return <div className="admin-controls">
+        <h2>Admin Controls</h2>
+        <ul className="invite-list">
             { inviteCodes.map(inviteCode => (
                 <li key={inviteCode.invite_code}>
                     <span>{inviteCode.invite_code}</span>{" "}
@@ -95,13 +77,27 @@ function AdminControls({ space, session }: { space: DatabaseSchema.Space, sessio
                 </li>
             ) ) }
         </ul>
-    </fieldset>
+        <button onClick={async () => {
+            const response = await NetworkResource.post("/api/space/" + space.space_id + "/invite", {
+                authorization: session.token
+            })
+
+            if(response.error) {
+                console.error(response.error);
+            }
+        }}>Create Invite</button>
+    </div>
 }
 
 function MessageList({ messages }: { messages: SSESchema.Message[] }) {
-    return <ul>
+    const { scrollRef, contentRef } = useStickToBottom({
+        initial: "instant",
+        resize: "instant"
+    });
+
+    return <ul className="message-list" ref={scrollRef}>
         { messages.map(message => (
-            <li key={message.message_id}>&lt;{message.author_username}&gt; {message.content}</li>
+            <li ref={contentRef} key={message.message_id}>&lt;{message.author_username}&gt; {message.content}</li>
         )) }
     </ul>
 }
@@ -182,8 +178,10 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
     })
 
     return (
-        <div className="modal" style={{ margin: "0.5rem", padding: "0.5rem" }}>
-            <h2>{ space.result?.name }</h2>
+        <div className="space-messaging">
+            <div className="space-header">
+                <h1>{ space.result?.name }</h1>
+            </div>
             {
                 space.result && session && membership.result?.is_admin &&
                 <AdminControls space={space.result} session={session} />
@@ -191,7 +189,15 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
 
             {
                 space.result && membership.result && session &&
-                <MemberList space={space.result} membership={membership.result} session={session} members={members} crud={memberCRUD} />
+                <MemberList admin={membership.result.is_admin} members={members} onKickMember={async member => {
+                    const response = await NetworkResource.del("/api/space/" + space.result!.space_id + "/member/" + member.user_id, {
+                        authorization: session?.token
+                    })
+
+                    if(response.error) {
+                        console.error(response.error);
+                    }
+                }} />
             }
 
             {
