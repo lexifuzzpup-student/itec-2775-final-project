@@ -266,6 +266,21 @@ export default new Elysia({ name: "api" })
         }, {
             requireMembership: true
         })
+        .delete("/member/:userId", async ({ params }) => {
+            const [ membership ] = await sql<DatabaseSchema.InviteCode[]>`
+                DELETE FROM space_members
+                WHERE space_id = ${params.spaceId} AND user_id = ${params.userId}
+                RETURNING *`;
+
+            if(!membership) return Response.json({ type: ApiError.MEMBERSHIP_NOT_FOUND }, { status: 404 });
+            
+            return Response.json({ success: true });
+        }, {
+            requireAdmin: true,
+            params: z.object({
+                userId: z.coerce.number()
+            })
+        })
         .post("/message/create", async ({ body, params, user }) => {
             const [ message ] = await sql<[DatabaseSchema.Message]>`
                 INSERT INTO messages ( space_id, author_id, content, creation_timestamp )

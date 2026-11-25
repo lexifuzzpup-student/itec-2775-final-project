@@ -35,6 +35,15 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
         })
     }, []);
 
+    const removeMember = useCallback((member: ApiSchema.Member) => {
+        setMembers(members => {
+            const index = members.findIndex(otherMember => otherMember.user_id === member.user_id);
+            
+            if(index === -1) return members;
+            return members.toSpliced(index, 1);
+        })
+    }, []);
+
     const message = useSSE<SSESchema.Message | null>("message", null, {
         parser: data => SSESchema.Message.parse(JSON.parse(data))
     });
@@ -44,6 +53,11 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
         parser: data => SSESchema.Member.parse(JSON.parse(data))
     });
     useEffect(() => { addedMember && addedMember.space_id === space.result?.space_id && addMember(addedMember) }, [ addedMember ]);
+
+    const removedMember = useSSE<SSESchema.Member | null>("remove-member", null, {
+        parser: data => SSESchema.Member.parse(JSON.parse(data))
+    });
+    useEffect(() => { removedMember && removedMember.space_id === space.result?.space_id && removeMember(removedMember) }, [ removedMember ]);
 
     const space = useNetworkJsonResource({
         url: "/api/space/" + spaceId,
@@ -130,7 +144,7 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
                     <ul>
                         { inviteCodes.map(inviteCode => (
                             <li key={inviteCode.invite_code}>
-                                <span>{inviteCode.invite_code}</span>
+                                <span>{inviteCode.invite_code}</span>{" "}
                                 <button onClick={async () => {
                                     const response = await NetworkResource.del("/api/space/" + spaceId + "/invite/" + inviteCode.invite_code, {
                                         authorization: session?.token
@@ -157,6 +171,19 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
                 { members.map(member => (
                     <li key={member.user_id}>
                         <span>{member.username}{member.is_admin ? " (admin)" : ""}</span>
+                        { membership.result?.is_admin && !member.is_admin && (
+                            <button onClick={async () => {
+                                const response = await NetworkResource.del("/api/space/" + spaceId + "/member/" + member.user_id, {
+                                    authorization: session?.token
+                                })
+
+                                if(response.error) {
+                                    console.error(response.error);
+                                } else {
+                                    removeMember(member);
+                                }
+                            }}>X</button>
+                        )}
                     </li>
                 )) }
             </ul>
