@@ -12,8 +12,6 @@ export function JoinSpace({ user, session }: { user?: DatabaseSchema.User, sessi
 
     return (
         <div className="modal" style={{ margin: "0.5rem", padding: "0.5rem" }}>
-            <p>Join a space</p>
-            
             <form
                 onSubmit={async event => {
                     event.preventDefault();
@@ -39,6 +37,7 @@ export function JoinSpace({ user, session }: { user?: DatabaseSchema.User, sessi
                     }
                 }}
             >
+                <h1>Join a space</h1>
                 <FormField field={form.fields.inviteCode} displayName="Invite Code" type="text" required />
                 <FormSubmit text="Join space" />
             </form>

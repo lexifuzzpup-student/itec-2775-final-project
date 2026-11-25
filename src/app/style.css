@@ -92,7 +92,7 @@ form {
     margin: 1rem;
     padding: 1rem;
     align-self: center;
-    width: 50%;
+    width: min(calc(100% - 2rem), 32rem);
 
     background: var(--color-background-1);
     border: 1px solid var(--color-secondary-2);
@@ -123,6 +123,10 @@ input {
     color: var(--color-text-1);
 
     font: inherit;
+}
+input.error {
+    border-color: #f00;
+    color: var(--color-text-1);
 }
 input[type="submit"], button {
     background: var(--color-primary-1);
