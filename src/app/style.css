@@ -12,6 +12,10 @@ body {
     font: 1rem sans-serif;
 }
 
+a:hover {
+    text-decoration: none;
+}
+
 nav {
     width: 100%;
     display: flex;
