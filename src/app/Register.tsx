@@ -36,10 +36,10 @@ export function Register({ onRegistered }: { onRegistered: (session: ApiSchema.U
             }}
         >
             <h1>Register a new account</h1>
-            <FormField type="text" displayName="Username" field={form.fields.username} required />
-            <FormField type="text" displayName="Email" field={form.fields.email} />
-            <FormField type="text" displayName="Password" field={form.fields.password} required />
-            <FormField type="text" displayName="Confirm Password" field={form.fields.passwordConfirm} required />
+            <FormField type="text" autoComplete="username" displayName="Username" field={form.fields.username} required />
+            <FormField type="text" autoComplete="email" displayName="Email" field={form.fields.email} />
+            <FormField type="password" autoComplete="new-password" displayName="Password" field={form.fields.password} required />
+            <FormField type="password" autoComplete="new-password" displayName="Confirm Password" field={form.fields.passwordConfirm} required />
             <FormSubmit text="Register" />
         </form>
     </div>

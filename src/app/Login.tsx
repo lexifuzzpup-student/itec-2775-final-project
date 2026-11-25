@@ -40,8 +40,8 @@ export function Login({ onLoggedIn }: { onLoggedIn: (session: ApiSchema.Unencryp
             }}
         >
             <h1>Log into an existing account</h1>
-            <FormField type="text" displayName="Username or Email" field={form.fields.username} required />
-            <FormField type="text" displayName="Password" field={form.fields.password} required />
+            <FormField type="text" autoComplete="username" displayName="Username or Email" field={form.fields.username} required />
+            <FormField type="password" autoComplete="current-password" displayName="Password" field={form.fields.password} required />
             <FormSubmit text="Login" />
         </form>
     </div>
