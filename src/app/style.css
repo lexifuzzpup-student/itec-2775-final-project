@@ -123,6 +123,11 @@ form {
         width: 100%;
 
         text-align: left;
+
+        &:has(input[required]) label::after {
+            content: " *";
+            color: red;
+        }
     }
 
     & > input[type="submit"] {
