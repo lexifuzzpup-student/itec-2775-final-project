@@ -13,14 +13,14 @@ export function Home({ user, session }: { user?: DatabaseSchema.User, session?: 
     return <div className="modal">
         { user
         ? <>
-            <p>Hello, {user.username}!</p>
+            <h2>Hello, {user.username}!</h2>
             <div className="action-list">
                 <Link to="/create-space" className="action">Create a space</Link>
                 <Link to="/join-space" className="action">Join a space</Link>
             </div>
 
             { memberships.result && <>
-                <p>Open a space</p>
+                <h2>Open a space</h2>
                 <div className="space-list">
                     { memberships.result.spaces.map(
                         space => <Link key={space.space_id} className="space" to={"/space/" + space.space_id}>{space.name}</Link>
@@ -29,8 +29,8 @@ export function Home({ user, session }: { user?: DatabaseSchema.User, session?: 
             </> }
         </>
         : <>
-            <p>You are not logged in!</p>
-            <p><Link to={"/login"} >Log in now</Link></p>
+            <h2>You are not logged in!</h2>
+            <p><Link to="/login">Log in</Link> or <Link to="/register">register</Link> an account</p>
         </>}
     </div>
 }
