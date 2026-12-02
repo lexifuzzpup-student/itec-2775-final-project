@@ -16,8 +16,9 @@
         "react-hooks-sse": "^2.1.0",
         "react-lean-forms": "1.0.1",
         "react-router-dom": "^7.18.7",
+        "react-timeago": "^8.3.0",
         "react-zod-localstorage": "^1.0.0",
-        "react-zod-networking": "1.1.1",
+        "react-zod-networking": "1.2.4",
         "sse.js": "^2.8.0",
         "use-stick-to-bottom": "^1.1.6",
         "zod": "^4.6.7",
@@ -279,9 +280,11 @@
 
     "react-router-dom": ["react-router-dom@7.18.7", "", { "dependencies": { "react-router": "7.18.7" }, "peerDependencies": { "react": ">=18", "react-dom": ">=18" } }, "sha512-EBWBKV1TjvScebAIvidowN0Bfh9Bg7p54IDBRVJkFXz0wBKTBblDNLxUvCewx/GdzTiC7VWV/MOjWqsLWEMygA=="],
 
+    "react-timeago": ["react-timeago@8.3.0", "", { "peerDependencies": { "react": "^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0" } }, "sha512-BeR0hj/5qqTc2+zxzBSQZMky6MmqwOtKseU3CSmcjKR5uXerej2QY34v2d+cdz11PoeVfAdWLX+qjM/UdZkUUg=="],
+
     "react-zod-localstorage": ["react-zod-localstorage@1.0.0", "", { "dependencies": { "react": "^19.3.1", "zod": "^4.6.7" }, "peerDependencies": { "typescript": "^7.0.2" } }, "sha512-iNL800ttug/6JLovoRTwXFgQo8suEsnEZJGlSDcJjs0fcT11oMSr10x8mf7JV25bW0E0dg957zWwiCmg505QEA=="],
 
-    "react-zod-networking": ["react-zod-networking@1.1.1", "", { "dependencies": { "react": "^19.3.1", "zod": "^4.6.7" }, "peerDependencies": { "typescript": "^7.0.2" } }, "sha512-Ib7KMTVV4d+onq0G75cDRxoUFbTv/h4bsDsVfKhbR0UvDg2K+3ewbjhvCF2Wkiz20cs0BHjddNSyHCzbB8LUJw=="],
+    "react-zod-networking": ["react-zod-networking@1.2.4", "", { "dependencies": { "react": "^19.3.1", "zod": "^4.6.7" }, "peerDependencies": { "typescript": "^7.0.2" } }, "sha512-ZK9eMXKIbwIwu1tLaf8fd32yWjkkbsPRpdfA9pVCOnhyf7gKO+WPXlbhb6wuCWsjKz1DKREpFk7/RcE4bt4vng=="],
 
     "rolldown": ["rolldown@1.2.19", "", { "dependencies": { "@oxc-project/types": "=0.156.0", "@rolldown/pluginutils": "^1.0.0" }, "optionalDependencies": { "@rolldown/binding-android-arm-eabi": "1.2.19", "@rolldown/binding-android-arm64": "1.2.19", "@rolldown/binding-darwin-arm64": "1.2.19", "@rolldown/binding-darwin-x64": "1.2.19", "@rolldown/binding-freebsd-x64": "1.2.19", "@rolldown/binding-linux-arm-gnueabihf": "1.2.19", "@rolldown/binding-linux-arm64-gnu": "1.2.19", "@rolldown/binding-linux-arm64-musl": "1.2.19", "@rolldown/binding-linux-ppc64-gnu": "1.2.19", "@rolldown/binding-linux-s390x-gnu": "1.2.19", "@rolldown/binding-linux-x64-gnu": "1.2.19", "@rolldown/binding-linux-x64-musl": "1.2.19", "@rolldown/binding-openharmony-arm64": "1.2.19", "@rolldown/binding-wasm32-wasi": "1.2.19", "@rolldown/binding-win32-arm64-msvc": "1.2.19", "@rolldown/binding-win32-x64-msvc": "1.2.19" }, "bin": { "rolldown": "./bin/cli.mjs" } }, "sha512-QIiV1J9d0pzN4jeeTH4sjPy0AZ6cAy2cG0ExeoE1+U8Rvj+hR3gYkokx0YbeUNGlZqiQJJ2utcETe0oKXwzsuA=="],
 

@@ -1,13 +1,14 @@
-import "./messaging.css";
 import { ApiSchema, DatabaseSchema, SSESchema } from "@/schema";
 import { SSEEvent } from "@/sseEvents";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import TimeAgo from "react-timeago";
 import { NetworkResource, useNetworkJsonResource } from "react-zod-networking";
-import { SortedArrayInserter } from "./arrayInserter";
-import { useSSECRUD, type SSECRUDHook } from "./hook/sseCRUD";
-import { jsonSSE, waitForNetworkResource } from "./syncUtils";
 import { useStickToBottom } from "use-stick-to-bottom";
+import { SortedArrayInserter } from "./arrayInserter";
+import { useSSECRUD } from "./hook/sseCRUD";
+import "./messaging.css";
+import { jsonSSE, waitForNetworkResource } from "./syncUtils";
 
 function MessageForm({ onSendMessage }: { onSendMessage: (content: string) => Promise<boolean> }) {
     const [ typedMessage, setTypedMessage ] = useState("");
@@ -25,15 +26,18 @@ function MessageForm({ onSendMessage }: { onSendMessage: (content: string) => Pr
 }
 
 function MemberList({ onKickMember, admin, members }: { onKickMember: (member: SSESchema.Member) => void, admin: boolean, members: SSESchema.Member[] }) {
-    return <ul className="member-list">
-        { members.map(member => (
-            <li key={member.user_id}>
-                <span>{member.username}{member.is_admin ? " (admin)" : ""}</span>
-                {" "}
-                { admin && !member.is_admin && <button className="remove-btn" onClick={() => onKickMember(member)}>X</button> }
-            </li>
-        )) }
-    </ul>
+    return <div className="member-list">
+        <h2 style={{ textAlign: "center" }}>Members</h2>
+        <ul>
+            { members.map(member => (
+                <li key={member.user_id}>
+                    <span>{member.username}{member.is_admin ? " (admin)" : ""}</span>
+                    {" "}
+                    { admin && !member.is_admin && <button className="small-action-button" onClick={() => onKickMember(member)}>X</button> }
+                </li>
+            )) }
+        </ul>
+    </div>
 }
 
 function AdminControls({ space, session }: { space: DatabaseSchema.Space, session: ApiSchema.UnencryptedSession }) {
@@ -55,6 +59,7 @@ function AdminControls({ space, session }: { space: DatabaseSchema.Space, sessio
         authorization: session?.token,
         schema: ApiSchema.Invites
     }, result => {
+        setInviteCodes([]);
         for(const inviteCode of result.invites) {
             inviteCodeCRUD.add(inviteCode);
         }
@@ -66,7 +71,7 @@ function AdminControls({ space, session }: { space: DatabaseSchema.Space, sessio
             { inviteCodes.map(inviteCode => (
                 <li key={inviteCode.invite_code}>
                     <span>{inviteCode.invite_code}</span>{" "}
-                    <button className="remove-btn" onClick={async () => {
+                    <button className="small-action-button" onClick={async () => {
                         const response = await NetworkResource.del("/api/space/" + space.space_id + "/invite/" + inviteCode.invite_code, {
                             authorization: session.token
                         })
@@ -96,11 +101,25 @@ function MessageList({ messages }: { messages: SSESchema.Message[] }) {
         resize: "instant"
     });
 
-    return <ul className="message-list" ref={scrollRef}>
-        { messages.map(message => (
-            <li ref={contentRef} key={message.message_id}>&lt;{message.author_username}&gt; {message.content}</li>
-        )) }
-    </ul>
+    return <div className="message-list" ref={scrollRef}>
+        <ul ref={contentRef}>
+            { messages.map((message, i) => {
+                const previousMessage = messages[i - 1];
+                
+                const group = previousMessage
+                    && previousMessage.author_id === message.author_id
+                    && message.creation_timestamp.getTime() - previousMessage.creation_timestamp.getTime() < 360_000;
+
+                return <li className={"message" + (group ? "" : " head")} key={message.message_id + (group ? "$grouped" : "$ungrouped")}>
+                    { !group && <>
+                        <span className="author">{message.author_username}</span>
+                        <span className="date"><TimeAgo date={message.creation_timestamp} /></span>
+                    </> }
+                    <p className="content">{message.content}</p>
+                </li>
+            }) }
+        </ul>
+    </div>
 }
 
 export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, session?: ApiSchema.UnencryptedSession }) {
@@ -140,6 +159,7 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
         schema: ApiSchema.Messages,
         autoFetch: space != null
     }, result => {
+        setMessages([]);
         for(const message of result.messages) {
             messageCRUD.add(message);
         }
@@ -169,6 +189,7 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
         schema: ApiSchema.Members,
         autoFetch: space != null
     }, result => {
+        setMembers([]);
         for(const member of result.members) {
             memberCRUD.add(member);
         }
@@ -183,15 +204,14 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
             <div className="space-header">
                 <h1>{ space.result?.name }</h1>
             </div>
-            {
-                space.result && session && membership.result?.is_admin &&
-                <AdminControls space={space.result} session={session} />
-            }
+            <div className="sidebar">
+                {
+                    space.result && session && membership.result?.is_admin &&
+                    <AdminControls space={space.result} session={session} />
+                }
 
-            {
-                space.result && membership.result && session && <div style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
-                    <h2 style={{ textAlign: "center" }}>Members</h2>
-                    <MemberList admin={membership.result.is_admin} members={members} onKickMember={async member => {
+                {
+                    space.result && membership.result && session && <MemberList admin={membership.result.is_admin} members={members} onKickMember={async member => {
                         const response = await NetworkResource.del("/api/space/" + space.result!.space_id + "/member/" + member.user_id, {
                             authorization: session?.token
                         })
@@ -200,8 +220,8 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
                             console.error(response.error);
                         }
                     }} />
-                </div>
-            }
+                }
+            </div>
 
             {
                 <MessageList messages={messages} />

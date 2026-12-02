@@ -19,8 +19,9 @@
     "react-hooks-sse": "^2.1.0",
     "react-lean-forms": "1.0.1",
     "react-router-dom": "^7.18.7",
+    "react-timeago": "^8.3.0",
     "react-zod-localstorage": "^1.0.0",
-    "react-zod-networking": "1.1.1",
+    "react-zod-networking": "1.2.4",
     "sse.js": "^2.8.0",
     "use-stick-to-bottom": "^1.1.6",
     "zod": "^4.6.7"

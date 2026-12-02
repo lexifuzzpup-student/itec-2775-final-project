@@ -15,11 +15,19 @@ import { JoinSpace } from "./JoinSpace"
 export function App() {
     const navigate = useNavigate();
     const [ session, setSession ] = useLocalStorageJson("session", ApiSchema.UnencryptedSession);
+    
     const user = useNetworkJsonResource({
         url: "/api/user/me",
         schema: DatabaseSchema.User,
         authorization: session?.token,
         autoFetch: session != null
+    });
+
+    const memberships = useNetworkJsonResource({
+        url: "/api/user/me/memberships",
+        schema: ApiSchema.UserMemberships,
+        authorization: session?.token,
+        autoFetch: user.result != null
     });
 
     // a nonce is used to invalidate the old SSEProvider component, forcing
@@ -31,15 +39,34 @@ export function App() {
     return <>
         <nav>
             <Link to="/">Home</Link>
+
+            { memberships.result && <>
+                <div className="space-list">
+                    <h3>Spaces</h3>
+                    { memberships.result.spaces.map(
+                        space => <Link key={space.space_id} className="space" to={"/space/" + space.space_id}>{space.name}</Link>
+                    ) }
+                </div>
+            </> }
+
             <div className="spacer"></div>
             { !user.loading && <div className="account-status">
                 {
                     user.result
-                    ? <span>Logged in as {user.result.username}. <button onClick={() => {
-                        setSession(undefined);
-                        user.reload();
-                    }}>Log out</button></span>
-                    : <span>You are not logged in. <Link to="/login">Log in</Link></span>
+                    ? <>
+                        <button onClick={() => {
+                            setSession(undefined);
+                            user.fetch();
+                            memberships.fetch();
+                        }}>Log out</button>
+                        {" "}
+                        <span>Logged in as {user.result.username}</span>
+                    </>
+                    : <>
+                        <span>You are not logged in</span>
+                        {" "}
+                        <Link to="/login">Log in</Link>
+                    </>
                 }
             </div> }
         </nav>

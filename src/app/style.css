@@ -13,7 +13,7 @@ html {
 #root {
     font: 1rem sans-serif;
     display: grid;
-    grid-template-rows: max-content 1fr;
+    grid-template-columns: max-content 1fr;
 }
 
 a:hover {
@@ -21,21 +21,25 @@ a:hover {
 }
 
 nav {
-    width: 100%;
+    width: 12rem;
     display: flex;
-    flex-direction: row;
+    flex-direction: column;
     gap: 0.25rem;
-    padding: 0 0.25rem;
+    padding: 0.25rem 0;
     box-sizing: border-box;
+    border-right: 1px solid var(--color-secondary-2);
 
     a, button {
-        padding: 0.5rem 2rem;
-        
+        padding: 0.5rem;
+        box-sizing: border-box;
         border: 1px solid var(--color-secondary-2);
-        border-radius: 0 0 0.5rem 0.5rem;
-        border-top: none;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+
         background: var(--color-secondary-1);
         color: var(--color-text-1);
+        text-align: left;
     }
 
     .spacer {
@@ -43,11 +47,18 @@ nav {
     }
 
     .account-status {
-        height: 100%;
+        width: 100%;
         display: flex;
-        flex-direction: row;
+        flex-direction: column;
         align-items: center;
-        padding-right: 1rem;
+
+        span {
+            padding: 0 0.5rem;
+        }
+
+        button, a {
+            width: 100%;
+        }
     }
 }
 
@@ -77,6 +88,8 @@ nav {
 
         border: 1px solid var(--color-primary-2);
         border-radius: 0.5rem;
+        box-sizing: border-box;
+
         background: var(--color-primary-1);
         color: var(--color-text-1);
 
@@ -84,19 +97,30 @@ nav {
     }
 }
 
+.small-action-button {
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    background: var(--color-secondary-1);
+    border-color: var(--color-secondary-2);
+}
+
 .space-list {
     display: flex;
     flex-direction: column;
     width: 100%;
-    gap: 0.5rem;
 
-    & > .space {
-        padding: 0.5rem 1rem;
-        
-        border: 1px solid var(--color-secondary-2);
-        border-radius: 0.5rem;
-        background: var(--color-secondary-1);
-        color: var(--color-text-1);
+    a:not(:first-of-type) {
+        border-top: none;
+    }
+
+    h3 {
+        margin: 0;
+        text-align: center;
     }
 }
 
@@ -110,10 +134,12 @@ form {
     padding: 1rem;
     align-self: center;
     width: min(calc(100% - 2rem), 32rem);
-
-    background: var(--color-background-1);
+    
     border: 1px solid var(--color-secondary-2);
     border-radius: 0.5rem;
+    box-sizing: border-box;
+
+    background: var(--color-background-1);
     text-align: center;
 
 
@@ -139,9 +165,11 @@ form {
 input, button {
     padding: 0.5rem 1rem;
 
-    background: var(--color-background-1);
     border: 1px solid var(--color-secondary-2);
     border-radius: 0.5rem;
+    box-sizing: border-box;
+    
+    background: var(--color-background-1);
     color: var(--color-text-1);
 
     font: inherit;
@@ -154,6 +182,7 @@ input[type="submit"], button {
     background: var(--color-primary-1);
     border: 1px solid var(--color-primary-2);
     border-radius: 0.5rem;
+    box-sizing: border-box;
 
     cursor: pointer;
 }
