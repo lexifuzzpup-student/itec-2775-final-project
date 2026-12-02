@@ -1,6 +1,7 @@
 import { ApiError } from "@/errors";
 import { ApiSchema } from "@/schema";
 import { FormField, FormSubmit, useFormData } from "react-lean-forms";
+import { Link } from "react-router-dom";
 import { NetworkResource } from "react-zod-networking";
 
 export function Login({ onLoggedIn }: { onLoggedIn: (session: ApiSchema.UnencryptedSession) => void }) {
@@ -43,6 +44,7 @@ export function Login({ onLoggedIn }: { onLoggedIn: (session: ApiSchema.Unencryp
             <FormField type="text" autoComplete="username" displayName="Username or Email" field={form.fields.username} required />
             <FormField type="password" autoComplete="current-password" displayName="Password" field={form.fields.password} required />
             <FormSubmit text="Login" />
+            <p>Don't have an account? <Link to="/register">Register instead</Link></p>
         </form>
     </div>
 }

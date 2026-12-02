@@ -1,6 +1,7 @@
 import { ApiError } from "@/errors";
 import { ApiSchema } from "@/schema";
 import { FormField, FormSubmit, useFormData } from "react-lean-forms";
+import { Link } from "react-router-dom";
 import { NetworkResource } from "react-zod-networking";
 
 export function Register({ onRegistered }: { onRegistered: (session: ApiSchema.UnencryptedSession) => void }) {
@@ -50,6 +51,7 @@ export function Register({ onRegistered }: { onRegistered: (session: ApiSchema.U
             <FormField type="password" autoComplete="new-password" displayName="Password" field={form.fields.password} required />
             <FormField type="password" autoComplete="new-password" displayName="Confirm Password" field={form.fields.passwordConfirm} required />
             <FormSubmit text="Register" />
+            <p>Already have an account? <Link to="/login">Log in instead</Link></p>
         </form>
     </div>
 }

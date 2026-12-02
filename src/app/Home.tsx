@@ -11,7 +11,8 @@ export function Home({ user, session }: { user?: DatabaseSchema.User, session?: 
     });
 
     return <div className="modal">
-        { user && <>
+        { user
+        ? <>
             <p>Hello, {user.username}!</p>
             <div className="action-list">
                 <Link to="/create-space" className="action">Create a space</Link>
@@ -26,6 +27,10 @@ export function Home({ user, session }: { user?: DatabaseSchema.User, session?: 
                     ) }
                 </div>
             </> }
-        </> }
+        </>
+        : <>
+            <p>You are not logged in!</p>
+            <p><Link to={"/login"} >Log in now</Link></p>
+        </>}
     </div>
 }
