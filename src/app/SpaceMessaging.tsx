@@ -20,7 +20,7 @@ function MessageForm({ onSendMessage }: { onSendMessage: (content: string) => Pr
             setTypedMessage("");
         }
     }} >
-        <input type="text" value={typedMessage} onChange={event => setTypedMessage(event.target.value)} />
+        <input type="text" value={typedMessage} placeholder="Send a message" onChange={event => setTypedMessage(event.target.value)} />
     </form>
 }
 
@@ -29,7 +29,8 @@ function MemberList({ onKickMember, admin, members }: { onKickMember: (member: S
         { members.map(member => (
             <li key={member.user_id}>
                 <span>{member.username}{member.is_admin ? " (admin)" : ""}</span>
-                { admin && !member.is_admin && <button onClick={() => onKickMember(member)}>X</button> }
+                {" "}
+                { admin && !member.is_admin && <button className="remove-btn" onClick={() => onKickMember(member)}>X</button> }
             </li>
         )) }
     </ul>
@@ -65,7 +66,7 @@ function AdminControls({ space, session }: { space: DatabaseSchema.Space, sessio
             { inviteCodes.map(inviteCode => (
                 <li key={inviteCode.invite_code}>
                     <span>{inviteCode.invite_code}</span>{" "}
-                    <button onClick={async () => {
+                    <button className="remove-btn" onClick={async () => {
                         const response = await NetworkResource.del("/api/space/" + space.space_id + "/invite/" + inviteCode.invite_code, {
                             authorization: session.token
                         })
@@ -188,16 +189,18 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
             }
 
             {
-                space.result && membership.result && session &&
-                <MemberList admin={membership.result.is_admin} members={members} onKickMember={async member => {
-                    const response = await NetworkResource.del("/api/space/" + space.result!.space_id + "/member/" + member.user_id, {
-                        authorization: session?.token
-                    })
+                space.result && membership.result && session && <div style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
+                    <h2 style={{ textAlign: "center" }}>Members</h2>
+                    <MemberList admin={membership.result.is_admin} members={members} onKickMember={async member => {
+                        const response = await NetworkResource.del("/api/space/" + space.result!.space_id + "/member/" + member.user_id, {
+                            authorization: session?.token
+                        })
 
-                    if(response.error) {
-                        console.error(response.error);
-                    }
-                }} />
+                        if(response.error) {
+                            console.error(response.error);
+                        }
+                    }} />
+                </div>
             }
 
             {
