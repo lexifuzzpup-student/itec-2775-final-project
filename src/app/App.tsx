@@ -34,7 +34,7 @@ export function App() {
     // it to remount and call the getter for the sse endpoint again, since it
     // accepts a provider for an sse source, rather than just the sse source
     const [ sseSourceNonce, setSSESourceNonce ] = useState(0);
-    useEffect(() => () => setSSESourceNonce(sseSourceNonce + 1), [ session ]);
+    useEffect(() => () => setSSESourceNonce(n => n + 1), [ session ]);
 
     return <>
         <nav>
