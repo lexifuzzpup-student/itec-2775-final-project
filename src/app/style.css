@@ -28,7 +28,7 @@ nav {
     padding: 0 0.25rem;
     box-sizing: border-box;
 
-    a {
+    a, button {
         padding: 0.5rem 2rem;
         
         border: 1px solid var(--color-secondary-2);
@@ -37,7 +37,20 @@ nav {
         background: var(--color-secondary-1);
         color: var(--color-text-1);
     }
+
+    .spacer {
+        flex-grow: 1;
+    }
+
+    .account-status {
+        height: 100%;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        padding-right: 1rem;
+    }
 }
+
 
 .modal {
     display: flex;

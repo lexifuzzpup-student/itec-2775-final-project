@@ -41,7 +41,7 @@ async function getSpaceMembers(spaceId: number, admin?: boolean) {
 }
 
 function createInviteString() {
-    const validChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-".split("");
+    const validChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789".split("");
 
     let inviteCode = "";
     for(let i = 0; i < 8; i++) {

@@ -31,10 +31,17 @@ export function App() {
     return <>
         <nav>
             <Link to="/">Home</Link>
-            { !user && <>
-                <Link to="/register">Register</Link>
-                <Link to="/login">Login</Link>
-            </> }
+            <div className="spacer"></div>
+            { !user.loading && <div className="account-status">
+                {
+                    user.result
+                    ? <span>Logged in as {user.result.username}. <button onClick={() => {
+                        setSession(undefined);
+                        user.reload();
+                    }}>Log out</button></span>
+                    : <span>You are not logged in. <Link to="/login">Log in</Link></span>
+                }
+            </div> }
         </nav>
         <SSEProvider key={sseSourceNonce} source={() => {
             return new SSE("/sse", {
