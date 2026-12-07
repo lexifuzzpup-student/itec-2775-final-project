@@ -14,6 +14,11 @@ The following environment variables are defined for use on the image. All enviro
 |POSTGRES_PASSWORD|no|Password used to connect to the PostgreSQL database|
 |POSTGRES_PORT|no|Port of the PostgreSQL database|
 |POSTGRES_URL|no|Specify a connection string instead of making one from user, password, host, port, and db (they will not be read if this variable is set)|
+|GARAGE_ACCESS_KEY_ID|yes|Access key id for the Garage instance|
+|GARAGE_ACCESS_KEY|yes|Access key secret for the Garage instance|
+|GARAGE_BUCKET|yes|Name of the Garage bucket to connect to|
+|GARAGE_ENDPOINT|yes|URL of the Garage bucket to access|
+|GARAGE_REGION|yes|Region to connect to on the Garage bucket|
 
 <br>
 
