@@ -389,7 +389,7 @@ export default new Elysia({ name: "api" })
             const clients = getSSEClients(users);
 
             const attachmentsQueryParams = new Array<number>;
-            const attachments: DatabaseSchema.File[] = body.attachments ? await sql.unsafe(`
+            const attachments: DatabaseSchema.File[] = "attachments" in body ? await sql.unsafe(`
                 SELECT * FROM files
                 WHERE file_id IN (${body.attachments.map(a => "$" + attachmentsQueryParams.push(a)).join(",")})
                 `, attachmentsQueryParams) : [];
@@ -421,10 +421,12 @@ export default new Elysia({ name: "api" })
             return Response.json(payload);
         }, {
             requireMembership: true,
-            body: z.object({
-                content: z.string().trim().nonempty("Message cannot be empty").max(4000, "Message cannot be more than 4000 characters"),
-                attachments: z.int().array().optional()
-            })
+            body: z.strictObject({
+                content: z.string().trim().nonempty("Message cannot be empty").max(4000, "Message cannot be more than 4000 characters")
+            }).or(z.strictObject({
+                content: z.string(),
+                attachments: z.int().array().nonempty()
+            }))
         })
         .post("/invite", async ({ params }) => {
             const [ invite ] = await sql<[DatabaseSchema.InviteCode]>`
