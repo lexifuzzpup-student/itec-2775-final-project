@@ -13,6 +13,7 @@ import { jsonSSE, waitForNetworkResource } from "./syncUtils";
 function MessageForm({ onSendMessage }: { onSendMessage: (content: string, attachedFiles: File[]) => Promise<boolean> }) {
     const [ typedMessage, setTypedMessage ] = useState("");
     const [ attachedFiles, setAttachedFiles ] = useState<File[]>([]);
+    const [ attachedFilesValue, setAttachedFilesValue ] = useState("");
 
     return <form className="message-form" onSubmit={async event => {
         event.preventDefault();
@@ -20,9 +21,14 @@ function MessageForm({ onSendMessage }: { onSendMessage: (content: string, attac
         
         if(success) {
             setTypedMessage("");
+            setAttachedFilesValue("");
+            setAttachedFiles([]);
         }
     }} >
-        <input type="file" multiple onChange={event => setAttachedFiles([...(event.target.files ?? [])])} />
+        <input type="file" value={attachedFilesValue} multiple onChange={event => {
+            setAttachedFiles([...(event.target.files ?? [])]);
+            setAttachedFilesValue(event.target.value);
+        }} />
         <input type="text" value={typedMessage} placeholder="Send a message" onChange={event => setTypedMessage(event.target.value)} />
     </form>
 }
@@ -119,9 +125,20 @@ function MessageList({ messages }: { messages: SSESchema.Message[] }) {
                     </> }
                     <p className="content">{message.content}</p>
                     { message.attachments.length > 0 && <ul className="attachments">
-                        { message.attachments.map(attachment => <li key={attachment.file_id}>
-                            <a href={"/api/attachment/" + attachment.file_id} target="_blank">{attachment.file_name}</a>
-                        </li>) }
+                        { message.attachments.map(attachment => {
+                            const fileURL = "/api/attachment/" + attachment.file_id;
+
+                            let contents, type;
+
+                            if(attachment.file_name.match(/\.(png|jpe?g|gif|webp|bmp)/)) {
+                                type = "image";
+                                contents = <img src={fileURL} alt={attachment.file_name} />
+                            } else {
+                                type = "anonymous";
+                                contents = <a href={fileURL} target="_blank">{attachment.file_name}</a>
+                            }
+                            return <li className={type} key={attachment.file_id}>{contents}</li>;
+                        }) }
                     </ul> }
                 </li>
             }) }
