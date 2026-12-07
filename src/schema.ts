@@ -39,11 +39,16 @@ export namespace DatabaseSchema {
 
     export type File = z.infer<typeof File>;
     export const File = z.object({
-        message_id: z.int(),
-        space_id: z.int(),
-        author_id: z.int(),
-        content: z.string(),
-        creation_timestamp: z.date()
+        file_id: z.int(),
+        uploader_id: z.int(),
+        file_name: z.string(),
+        file_url: z.string(),
+    });
+
+    export type MessageFile = z.infer<typeof MessageFile>;
+    export const MessageFile = z.object({
+        file_id: z.int(),
+        message_id: z.int()
     });
 
     export type SpaceMember = z.infer<typeof SpaceMember>;
@@ -74,6 +79,12 @@ export namespace ApiSchema {
         ).array()
     });
 
+    export type File = z.infer<typeof File>;
+    export const File = z.object({
+        file_id: z.int(),
+        file_name: z.string()
+    })
+
     export type Message = z.infer<typeof Message>;
     export const Message = z.object({
         message_id: z.int(),
@@ -81,7 +92,8 @@ export namespace ApiSchema {
         author_id: z.int(),
         author_username: z.string(),
         content: z.string(),
-        creation_timestamp: z.coerce.date()
+        creation_timestamp: z.coerce.date(),
+        attachments: File.array()
     });
 
     export type Messages = z.infer<typeof Messages>;
@@ -103,6 +115,11 @@ export namespace ApiSchema {
     export const Invites = z.object({
         invites: DatabaseSchema.InviteCode.array()
     });
+
+    export type UploadedFile = z.infer<typeof UploadedFile>;
+    export const UploadedFile = z.object({
+        file_id: z.int()
+    })
 }
 
 export namespace SSESchema {

@@ -38,7 +38,7 @@ Environments are run inside docker compose stacks. There are scripts set up for 
 ### If on Linux or WSL:
 Set up the `run` directory for container files manually, so the owner is your UID:GID
 ```bash
-mkdir -p run/dev/db run/test/db
+mkdir -p run/dev/db run/dev/garage run/test/db run/test/garage
 ```
 
 ---

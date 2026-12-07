@@ -13,6 +13,11 @@ services:
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
       POSTGRES_HOST: "database"
       POSTGRES_DB: "${POSTGRES_DB}"
+      GARAGE_ACCESS_KEY_ID: "${GARAGE_DEFAULT_ACCESS_KEY}"
+      GARAGE_ACCESS_KEY: "${GARAGE_DEFAULT_SECRET_KEY}"
+      GARAGE_BUCKET: "${GARAGE_DEFAULT_BUCKET}"
+      GARAGE_ENDPOINT: "http://garage:3900"
+      GARAGE_REGION: "garage"
     volumes:
       - ./src:/usr/src/app/src
     depends_on:
@@ -40,6 +45,26 @@ services:
       interval: 3s
       timeout: 5s
       retries: 5
+  
+  garage:
+    image: dxflrs/garage:v2.6.0
+    ports:
+      - 3903:3903
+    security_opt:
+      - apparmor:unconfined
+    networks:
+      - database
+    environment:
+      GARAGE_DEFAULT_ACCESS_KEY: "${GARAGE_DEFAULT_ACCESS_KEY}"
+      GARAGE_DEFAULT_SECRET_KEY: "${GARAGE_DEFAULT_SECRET_KEY}"
+      GARAGE_DEFAULT_BUCKET: "${GARAGE_DEFAULT_BUCKET}"
+      GARAGE_RPC_SECRET: "${GARAGE_RPC_SECRET}"
+      GARAGE_ADMIN_TOKEN: "${GARAGE_ADMIN_TOKEN}"
+      GARAGE_METRICS_TOKEN: "${GARAGE_METRICS_TOKEN}"
+    volumes:
+      - ./run/dev/garage:/run/garage
+      - ./garage.toml:/etc/garage.toml:ro
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
 
 networks:
   database: {}

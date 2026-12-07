@@ -7,6 +7,7 @@ import { authenticateMacro } from "./macro";
 import { DatabaseSchema, SSESchema, type ApiSchema } from "./schema";
 import { getSSEClients } from "./sse";
 import { SSEEvent } from "./sseEvents";
+import { garage } from "./garage";
 
 async function createSession(userId: number, minutesUntilExpiration: number) {
     const expiration = new Date();
@@ -217,6 +218,39 @@ export default new Elysia({ name: "api" })
             inviteCode: z.string().trim().length(8, "Must be 8 characters long")
         }),
     })
+    .post("/upload-file", async ({ user, body }) => {
+        const filepath = `attachments/${crypto.randomUUID()}/${body.file.name.replace(/[^A-Za-z0-9\-\.]/g, "_")}`;
+        const file = garage.file(filepath);
+        file.write(body.file);
+
+        const [ fileRecord ] = await sql<[DatabaseSchema.File]>`
+            INSERT INTO files ( uploader_id, file_name, file_url )
+            VALUES ( ${user.user_id}, ${body.file.name}, ${filepath} )
+            RETURNING *`;
+        
+        return Response.json({
+            file_id: fileRecord.file_id
+        } satisfies ApiSchema.UploadedFile);
+    }, {
+        authenticate: true,
+        body: z.object({
+            file: z.file()
+        })
+    })
+    .get("/attachment/:fileId", async ({ params, set }) => {
+        const [ file ] = await sql<DatabaseSchema.File[]>`
+            SELECT * FROM files
+            WHERE file_id = ${params.fileId}`;
+            
+        if(!file) return Response.json({ type: ApiError.FILE_NOT_FOUND }, { status: 404 });
+
+        set.headers["content-disposition"] = `attachment; filename=${JSON.stringify(file.file_name)}`;
+        return garage.file(file.file_url).stream();
+    }, {
+        params: z.object({
+            fileId: z.coerce.number()
+        })
+    })
     .group("/space/:spaceId", {
         params: z.object({
             spaceId: z.coerce.number()
@@ -257,6 +291,21 @@ export default new Elysia({ name: "api" })
                 WHERE space_id = ${params.spaceId}
                 ORDER BY creation_timestamp DESC
                 LIMIT 50`;
+            
+            const filesQueryParams = new Array<number>;
+            const files = await sql.unsafe<(DatabaseSchema.MessageFile & { file_name: string })[]>(`
+                SELECT message_files.*, files.file_name
+                FROM message_files
+                JOIN files ON files.file_id = message_files.file_id
+                WHERE message_id IN (${messages.map(m => "$" + filesQueryParams.push(m.message_id)).join(",")})
+                `, filesQueryParams);
+
+            for(const message of messages) {
+                message.attachments = files.filter(file => file.message_id === message.message_id).map(file => ({
+                    file_id: file.file_id,
+                    file_name: file.file_name,
+                }));
+            }
 
             return Response.json({
                 messages
@@ -339,9 +388,25 @@ export default new Elysia({ name: "api" })
             const users = await getSpaceMembers(params.spaceId);
             const clients = getSSEClients(users);
 
+            const attachmentsQueryParams = new Array<number>;
+            const attachments: DatabaseSchema.File[] = body.attachments ? await sql.unsafe(`
+                SELECT * FROM files
+                WHERE file_id IN (${body.attachments.map(a => "$" + attachmentsQueryParams.push(a)).join(",")})
+                `, attachmentsQueryParams) : [];
+            
+            for await(const { file_id } of attachments) {
+                await sql`
+                    INSERT INTO message_files ( file_id, message_id )
+                    VALUES ( ${file_id}, ${message.message_id} )`;
+            }
+
             const payload = {
                 ...message,
-                author_username: user.username
+                author_username: user.username,
+                attachments: attachments.map(a => ({
+                    file_id: a.file_id,
+                    file_name: a.file_name
+                }))
             } satisfies SSESchema.Message;
 
             const ssePayload = {
@@ -357,7 +422,8 @@ export default new Elysia({ name: "api" })
         }, {
             requireMembership: true,
             body: z.object({
-                content: z.string().trim().nonempty("Message cannot be empty").max(4000, "Message cannot be more than 4000 characters")
+                content: z.string().trim().nonempty("Message cannot be empty").max(4000, "Message cannot be more than 4000 characters"),
+                attachments: z.int().array().optional()
             })
         })
         .post("/invite", async ({ params }) => {

@@ -35,9 +35,16 @@ CREATE TABLE messages (
 
 CREATE TABLE files (
     file_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    message_id INT REFERENCES messages(message_id),
     uploader_id INT REFERENCES users(user_id),
+    file_name VARCHAR(512) NOT NULL,
     file_url VARCHAR(2048) NOT NULL
+);
+
+CREATE TABLE message_files (
+    file_id INT REFERENCES files(file_id),
+    message_id INT REFERENCES messages(message_id),
+
+    PRIMARY KEY(file_id, message_id)
 );
 
 CREATE TABLE space_members (

@@ -10,17 +10,19 @@ import { useSSECRUD } from "./hook/sseCRUD";
 import "./messaging.css";
 import { jsonSSE, waitForNetworkResource } from "./syncUtils";
 
-function MessageForm({ onSendMessage }: { onSendMessage: (content: string) => Promise<boolean> }) {
+function MessageForm({ onSendMessage }: { onSendMessage: (content: string, attachedFiles: File[]) => Promise<boolean> }) {
     const [ typedMessage, setTypedMessage ] = useState("");
+    const [ attachedFiles, setAttachedFiles ] = useState<File[]>([]);
 
     return <form className="message-form" onSubmit={async event => {
         event.preventDefault();
-        const success = await onSendMessage(typedMessage);
+        const success = await onSendMessage(typedMessage, attachedFiles);
         
         if(success) {
             setTypedMessage("");
         }
     }} >
+        <input type="file" multiple onChange={event => setAttachedFiles([...(event.target.files ?? [])])} />
         <input type="text" value={typedMessage} placeholder="Send a message" onChange={event => setTypedMessage(event.target.value)} />
     </form>
 }
@@ -116,6 +118,11 @@ function MessageList({ messages }: { messages: SSESchema.Message[] }) {
                         <span className="date"><TimeAgo date={message.creation_timestamp} /></span>
                     </> }
                     <p className="content">{message.content}</p>
+                    { message.attachments.length > 0 && <ul className="attachments">
+                        { message.attachments.map(attachment => <li key={attachment.file_id}>
+                            <a href={"/api/attachment/" + attachment.file_id} target="_blank">{attachment.file_name}</a>
+                        </li>) }
+                    </ul> }
                 </li>
             }) }
         </ul>
@@ -227,12 +234,26 @@ export function SpaceMessaging({ user, session }: { user?: DatabaseSchema.User, 
                 <MessageList messages={messages} />
             }
 
-            <MessageForm onSendMessage={async typedMessage => {
+            <MessageForm onSendMessage={async (typedMessage, attachedFiles) => {
                 if(!space.result) return false;
+
+                const files = await Promise.all(attachedFiles.map(async file => {
+                    const formData = new FormData;
+                    formData.append("file", file, file.name);
+
+                    const response = await NetworkResource.post("/api/upload-file", {
+                        data: formData,
+                        authorization: session?.token
+                    });
+                    if(response.error) throw response.error;
+
+                    return ApiSchema.UploadedFile.parse(response.content);
+                }));
 
                 const response = await NetworkResource.post("/api/space/" + space.result.space_id + "/message/create", {
                     data: {
-                        content: typedMessage
+                        content: typedMessage,
+                        attachments: files.map(file => file.file_id)
                     },
                     authorization: session?.token
                 });
