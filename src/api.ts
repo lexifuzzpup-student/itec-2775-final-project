@@ -215,7 +215,7 @@ export default new Elysia({ name: "api" })
     }, {
         authenticate: true,
         body: z.object({
-            inviteCode: z.string().trim().length(8, "Must be 8 characters long")
+            inviteCode: z.string().trim().length(8, "Invalid invite")
         }),
     })
     .post("/upload-file", async ({ user, body }) => {
