@@ -13,7 +13,6 @@ import { jsonSSE, waitForNetworkResource } from "./syncUtils";
 function MessageForm({ onSendMessage }: { onSendMessage: (content: string, attachedFiles: File[]) => Promise<boolean> }) {
     const [ typedMessage, setTypedMessage ] = useState("");
     const [ attachedFiles, setAttachedFiles ] = useState<File[]>([]);
-    const [ attachedFilesValue, setAttachedFilesValue ] = useState("");
 
     return <form className="message-form" onSubmit={async event => {
         event.preventDefault();
@@ -21,14 +20,27 @@ function MessageForm({ onSendMessage }: { onSendMessage: (content: string, attac
         
         if(success) {
             setTypedMessage("");
-            setAttachedFilesValue("");
             setAttachedFiles([]);
         }
     }} >
-        <input type="file" value={attachedFilesValue} multiple onChange={event => {
-            setAttachedFiles([...(event.target.files ?? [])]);
-            setAttachedFilesValue(event.target.value);
-        }} />
+        <ul className="attachment-gallery">
+            {attachedFiles.map((file, i) => {
+                return <li className="attachment" key={i + "$" + file.name}>
+                    <span>{file.name}</span>
+                    <button type="button" onClick={() => {
+                        console.log("remove file");
+                        setAttachedFiles(files => {
+                            return files.toSpliced(i, 1);
+                        });
+                    }}>X</button>
+                </li>
+            })}
+        </ul>
+        <div className="add-attachment">
+            <input type="file" multiple onChange={event => {
+                setAttachedFiles(files => files.concat(Array.from(event.target.files ?? [])));
+            }} />
+        </div>
         <input type="text" value={typedMessage} placeholder="Send a message" onChange={event => setTypedMessage(event.target.value)} />
     </form>
 }
