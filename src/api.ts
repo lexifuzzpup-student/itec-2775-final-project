@@ -388,11 +388,19 @@ export default new Elysia({ name: "api" })
             const users = await getSpaceMembers(params.spaceId);
             const clients = getSSEClients(users);
 
+            if(body.attachments.length === 0) {
+                if(body.content.length === 0) return Response.json({ type: ApiError.NO_CONTENT_SPECIFIED }, { status: 400 });
+            }
+
             const attachmentsQueryParams = new Array<number>;
-            const attachments: DatabaseSchema.File[] = "attachments" in body ? await sql.unsafe(`
-                SELECT * FROM files
-                WHERE file_id IN (${body.attachments.map(a => "$" + attachmentsQueryParams.push(a)).join(",")})
-                `, attachmentsQueryParams) : [];
+            let attachments = new Array<DatabaseSchema.File>;
+
+            if(body.attachments.length > 0) {
+                attachments = await sql.unsafe(`
+                    SELECT * FROM files
+                    WHERE file_id IN (${body.attachments.map(a => "$" + attachmentsQueryParams.push(a)).join(",")})
+                `, attachmentsQueryParams);
+            }
             
             for await(const { file_id } of attachments) {
                 await sql`
@@ -421,12 +429,10 @@ export default new Elysia({ name: "api" })
             return Response.json(payload);
         }, {
             requireMembership: true,
-            body: z.strictObject({
-                content: z.string().trim().nonempty("Message cannot be empty").max(4000, "Message cannot be more than 4000 characters")
-            }).or(z.strictObject({
-                content: z.string(),
-                attachments: z.int().array().nonempty()
-            }))
+            body: z.object({
+                content: z.string().trim().max(4000, "Message cannot be more than 4000 characters"),
+                attachments: z.int().array()
+            })
         })
         .post("/invite", async ({ params }) => {
             const [ invite ] = await sql<[DatabaseSchema.InviteCode]>`

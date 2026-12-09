@@ -16,6 +16,9 @@ function MessageForm({ onSendMessage }: { onSendMessage: (content: string, attac
 
     return <form className="message-form" onSubmit={async event => {
         event.preventDefault();
+
+        if(typedMessage.trim().length === 0 && attachedFiles.length === 0) return;
+
         const success = await onSendMessage(typedMessage, attachedFiles);
         
         if(success) {
